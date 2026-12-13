@@ -9,7 +9,7 @@ import AgentLog from "@/models/AgentLog";
 export async function analyzePerformance() {
   // 1. Fetch recent successes and failures
   const recentHistory = await AgentMemory.find().sort({ lastUpdated: -1 }).limit(20);
-  const recentErrors = await AgentLog.find({ status: "error" }).sort({ timestamp: -1 }).limit(10);
+  const recentErrors = await AgentLog.find({ status: "fail" }).sort({ createdAt: -1 }).limit(10);
 
   // 2. Logic to determine "What worked?"
   const highPerformers = recentHistory.filter(m => m.performanceScore > 80);

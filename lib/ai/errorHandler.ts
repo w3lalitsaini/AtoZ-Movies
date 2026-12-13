@@ -30,7 +30,7 @@ export async function handleAgentFailure(error: unknown, context: ErrorContext) 
   // Fallback Logic
   await AgentLog.create({
     action: context.task,
-    status: "error",
+    status: "fail",
     details: `Max retries hit for ${context.task}. Alerting administrator.`
   });
 
