@@ -4,8 +4,15 @@ import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { FiServer, FiDatabase, FiCloud, FiClock, FiActivity, FiSearch, FiZap } from "react-icons/fi";
 
+interface HealthStatus {
+  mongodb: string;
+  redis: string;
+  tmdb: string;
+  latency?: Record<string, string>;
+}
+
 export default function SystemHealth() {
-  const [health, setHealth] = useState<any>(null);
+  const [health, setHealth] = useState<HealthStatus | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -18,9 +25,9 @@ export default function SystemHealth() {
           setHealth(data.health);
           setError(null);
         }
-      } catch (err: any) {
+      } catch (err: unknown) {
         console.error("Health check failed", err);
-        setError(err.message);
+        setError(err instanceof Error ? err.message : "Health check failed");
       }
     };
 
@@ -86,7 +93,7 @@ export default function SystemHealth() {
           value={health.redis}
           status="CACHED"
           color="blue"
-          latency={health.latency.redis}
+          latency={health.latency?.redis}
         />
 
         <MetricCard 
@@ -95,7 +102,7 @@ export default function SystemHealth() {
           value={health.tmdb}
           status="EXTERNAL"
           color="yellow"
-          latency={health.latency.tmdb}
+          latency={health.latency?.tmdb}
         />
       </div>
 
@@ -110,8 +117,22 @@ export default function SystemHealth() {
   );
 }
 
-function MetricCard({ icon, label, value, status, color, latency }: any) {
-  const colors: any = {
+function MetricCard({
+  icon,
+  label,
+  value,
+  status,
+  color,
+  latency,
+}: {
+  icon: React.ReactNode;
+  label: string;
+  value: string;
+  status: string;
+  color: "green" | "blue" | "yellow";
+  latency?: string;
+}) {
+  const colors: Record<"green" | "blue" | "yellow", string> = {
     green: "text-green-500 bg-green-500/10 border-green-500/20 shadow-green-500/5",
     blue: "text-blue-400 bg-blue-500/10 border-blue-500/20 shadow-blue-500/5",
     yellow: "text-yellow-500 bg-yellow-500/10 border-yellow-500/20 shadow-yellow-500/5"
@@ -135,8 +156,8 @@ function MetricCard({ icon, label, value, status, color, latency }: any) {
       </div>
       <div className="text-right">
         <p className="text-[8px] text-gray-600 font-black uppercase tracking-widest mb-1.5">Latency</p>
-        <p className={`text-xs font-mono font-black ${latency.includes('ms') && parseInt(latency) > 200 ? 'text-red-500' : 'text-white/60'}`}>
-          {latency}
+        <p className={`text-xs font-mono font-black ${latency?.includes('ms') && parseInt(latency) > 200 ? 'text-red-500' : 'text-white/60'}`}>
+          {latency || "N/A"}
         </p>
       </div>
     </div>

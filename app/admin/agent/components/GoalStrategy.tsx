@@ -86,7 +86,7 @@ export default function GoalStrategy() {
             AI Strategy Note
           </p>
           <p className="text-[11px] text-gray-400 italic leading-relaxed font-medium">
-            "Focusing on popular Bollywood movie keywords and OTT releases to get more clicks and ad revenue."
+            &quot;Focusing on popular Bollywood movie keywords and OTT releases to get more clicks and ad revenue.&quot;
           </p>
         </div>
         

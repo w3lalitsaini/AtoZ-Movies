@@ -64,8 +64,8 @@ export async function POST(req: NextRequest) {
         uploadToCloudinary(backdropBuffer as Buffer)
       ]);
 
-      poster = (posterRes as any).secure_url;
-      backdrop = (backdropRes as any).secure_url;
+      poster = (posterRes as { secure_url: string }).secure_url;
+      backdrop = (backdropRes as { secure_url: string }).secure_url;
     } catch (err) {
       console.warn("Image generation failed, using placeholders:", err);
       // Fallback to high-quality placeholders if AI fails
@@ -80,8 +80,8 @@ export async function POST(req: NextRequest) {
     };
 
     return NextResponse.json({ success: true, data: finalData });
-  } catch (error: any) {
-    console.error("AI Generation Route Error:", error);
-    return NextResponse.json({ success: false, error: error.message || "AI Generation failed" }, { status: 500 });
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : "AI Generation failed";
+    return NextResponse.json({ success: false, error: message }, { status: 500 });
   }
 }

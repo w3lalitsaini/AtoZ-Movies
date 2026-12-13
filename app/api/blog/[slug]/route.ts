@@ -13,26 +13,26 @@ export async function GET(
     const { slug } = await context.params;
     const session = await getServerSession(authOptions);
 
-    const query: any = { slug };
-    // Only allow admins/moderators to see draft posts
-    if (!session || (session.user.role !== "admin" && session.user.role !== "moderator")) {
+    const query: Record<string, unknown> = { slug };
+    if (
+      !session ||
+      !["admin", "owner", "moderator"].includes(session.user.role || "")
+    ) {
       query.status = "published";
     }
 
-    const post = await Blog.findOne(query)
-      .populate("author", "name avatar");
+    const post = await Blog.findOneAndUpdate(
+      query,
+      { $inc: { views: 1 } },
+      { new: true }
+    ).populate("author", "name avatar");
 
     if (!post) {
       return NextResponse.json({ success: false, error: "Post not found" }, { status: 404 });
     }
 
-    // Increment views
-    post.views += 1;
-    await post.save();
-
     return NextResponse.json({ success: true, post });
-  } catch (error: any) {
-    console.error("Blog fetch error:", error);
+  } catch {
     return NextResponse.json({ success: false, error: "Server error" }, { status: 500 });
   }
 }
@@ -43,7 +43,10 @@ export async function PUT(
 ) {
   try {
     const session = await getServerSession(authOptions);
-    if (!session || (session.user.role !== "admin" && session.user.role !== "moderator")) {
+    if (
+      !session ||
+      !["admin", "owner", "moderator"].includes(session.user.role || "")
+    ) {
       return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
     }
 
@@ -55,8 +58,8 @@ export async function PUT(
     if (!post) return NextResponse.json({ success: false, error: "Not found" }, { status: 404 });
 
     return NextResponse.json({ success: true, post });
-  } catch (error: any) {
-    return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+  } catch {
+    return NextResponse.json({ success: false, error: "Server error" }, { status: 500 });
   }
 }
 
@@ -66,7 +69,7 @@ export async function DELETE(
 ) {
   try {
     const session = await getServerSession(authOptions);
-    if (!session || session.user.role !== "admin") {
+    if (!session || !["admin", "owner"].includes(session.user.role || "")) {
       return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
     }
 
@@ -76,7 +79,7 @@ export async function DELETE(
     if (!post) return NextResponse.json({ success: false, error: "Not found" }, { status: 404 });
 
     return NextResponse.json({ success: true, message: "Deleted" });
-  } catch (error: any) {
-    return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+  } catch {
+    return NextResponse.json({ success: false, error: "Server error" }, { status: 500 });
   }
 }

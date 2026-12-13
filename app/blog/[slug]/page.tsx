@@ -17,14 +17,33 @@ import {
   FiArrowRight,
 } from "react-icons/fi";
 
-// Demo data removed.
+interface BlogPostDetail {
+  _id: string;
+  title: string;
+  slug: string;
+  excerpt: string;
+  content: string;
+  featuredImage?: string;
+  category: string;
+  views?: number;
+  tags?: string[];
+  author?: { name?: string };
+  createdAt: string;
+}
+
+interface BlogCommentItem {
+  _id: string;
+  content: string;
+  createdAt: string;
+  user: { name: string };
+}
 
 export default function BlogPostPage() {
   const { slug } = useParams();
   const { data: session } = useSession();
-  const [post, setPost] = useState<any>(null);
-  const [comments, setComments] = useState<any[]>([]);
-  const [relatedPosts, setRelatedPosts] = useState<any[]>([]);
+  const [post, setPost] = useState<BlogPostDetail | null>(null);
+  const [comments, setComments] = useState<BlogCommentItem[]>([]);
+  const [relatedPosts, setRelatedPosts] = useState<BlogPostDetail[]>([]);
   const [loading, setLoading] = useState(true);
   const [commentContent, setCommentContent] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -44,7 +63,7 @@ export default function BlogPostPage() {
           // Fetch related
           fetch(`/api/blog?category=${d.post.category}&limit=4`)
             .then((r) => r.json())
-            .then((rd) => setRelatedPosts(rd.success ? rd.posts.filter((p: any) => p._id !== d.post._id) : []));
+            .then((rd) => setRelatedPosts(rd.success ? rd.posts.filter((p: BlogPostDetail) => p._id !== d.post._id) : []));
         }
       })
       .catch(() => setPost(null))
@@ -57,7 +76,7 @@ export default function BlogPostPage() {
       toast.error("Please login to comment");
       return;
     }
-    if (!commentContent.trim()) return;
+    if (!commentContent.trim() || !post?._id) return;
 
     setSubmitting(true);
     try {
@@ -224,7 +243,7 @@ export default function BlogPostPage() {
               </form>
 
               <div className="space-y-6">
-                {comments.map((comment: any) => (
+                {comments.map((comment) => (
                   <div key={comment._id} className="flex gap-4">
                     <div className="w-10 h-10 bg-[#e50914] rounded-full shrink-0 flex items-center justify-center text-white font-bold text-sm uppercase">
                       {comment.user.name.charAt(0)}
@@ -253,19 +272,22 @@ export default function BlogPostPage() {
                 Related Posts
               </h3>
               <div className="space-y-4">
-                {relatedPosts.map((r: any) => (
+                {relatedPosts.map((r) => (
                   <Link
                     key={r._id}
                     href={`/blog/${r.slug}`}
                     className="flex gap-3 group"
                   >
                     <div className="relative w-20 h-14 flex-shrink-0 rounded-sm overflow-hidden bg-[#111]">
-                      <Image
-                        src={r.featuredImage}
-                        alt={r.title}
-                        fill
-                        className="object-cover group-hover:scale-110 transition-transform duration-500"
-                      />
+                      {r.featuredImage && (
+                        <Image
+                          src={r.featuredImage}
+                          alt={r.title}
+                          fill
+                          sizes="80px"
+                          className="object-cover group-hover:scale-110 transition-transform duration-500"
+                        />
+                      )}
                     </div>
                     <div className="flex-1">
                       <span className="text-[#e50914] text-[10px] font-bold uppercase tracking-wider">

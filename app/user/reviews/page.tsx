@@ -97,7 +97,7 @@ export default function UserReviewsPage() {
         ) : (
           <div className="text-center py-20 bg-[#111] border border-[#1a1a1a] rounded-sm">
             <FiMessageSquare size={48} className="mx-auto text-[#222] mb-4"/>
-            <p className="text-[#555] mb-4">You haven't written any reviews yet</p>
+            <p className="text-[#555] mb-4">You haven&apos;t written any reviews yet</p>
             <Link href="/movies" className="btn-red inline-block text-white font-bold px-6 py-2.5 rounded-sm text-sm">Review a Movie</Link>
           </div>
         )}

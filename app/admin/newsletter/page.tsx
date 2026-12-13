@@ -3,8 +3,14 @@ import { useEffect, useState } from "react";
 import { FiMail, FiUsers, FiCalendar, FiDownload } from "react-icons/fi";
 import toast from "react-hot-toast";
 
+interface SubscriberItem {
+  _id: string;
+  email: string;
+  createdAt: string;
+}
+
 export default function AdminNewsletterPage() {
-  const [subscribers, setSubscribers] = useState<any[]>([]);
+  const [subscribers, setSubscribers] = useState<SubscriberItem[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {

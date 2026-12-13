@@ -19,9 +19,9 @@ export default function TermsOfUsePage() {
           1. Acceptance of Terms
         </h2>
         <p>
-          By accessing and utilizing the website <strong>AtoZ Movies</strong> ("we", "us", or "our"), you
+          By accessing and utilizing the website <strong>AtoZ Movies</strong> (&quot;we&quot;, &quot;us&quot;, or &quot;our&quot;), you
           agree to comply with and be bound by the following terms and conditions of use, which
-          together with our Privacy Policy govern AtoZ Movies' relationship with you
+          together with our Privacy Policy govern AtoZ Movies&apos; relationship with you
           concerning this website.
         </p>
 

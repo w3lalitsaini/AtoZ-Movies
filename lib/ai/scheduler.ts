@@ -9,7 +9,11 @@ import { optimizeForSEO } from "./agents/optimizer";
 import { monetizeContent } from "./agents/monetizer";
 import { publishContent } from "./agents/publisher";
 
-export async function executeAgentTask(title: string, options: any = {}) {
+export async function executeAgentTask(
+  title: string,
+  options: Record<string, unknown> = {}
+) {
+  void options;
   try {
     // 1. Research phase
     const metadata = await researchMovie(title);
@@ -39,7 +43,7 @@ export async function executeAgentTask(title: string, options: any = {}) {
       content: monetizedBlog,
       metadata: {
         ...metadata,
-        trendScore: options.trendScore || 0,
+        trendScore: typeof options.trendScore === "number" ? options.trendScore : 0,
         lastAgentAction: "create"
       },
       seo: seoBlog,

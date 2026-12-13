@@ -84,7 +84,15 @@ export default function SEOIntelligence() {
   );
 }
 
-function StatTile({ label, value, color }: any) {
+function StatTile({
+  label,
+  value,
+  color,
+}: {
+  label: string;
+  value: string | number;
+  color: string;
+}) {
   return (
     <div className="p-4 bg-white/5 border border-white/5 rounded-2xl text-center group/tile hover:border-white/10 transition-all">
       <p className="text-[9px] text-gray-500 font-black uppercase tracking-widest mb-1.5">{label}</p>

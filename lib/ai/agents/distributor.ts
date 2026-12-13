@@ -3,7 +3,13 @@
  * Role: Triggers real API calls to social platforms.
  */
 
-export async function distributeToSocials(params: { title: string; content: string; url: string }) {
+interface DistributionParams {
+  title: string;
+  content: string;
+  url: string;
+}
+
+export async function distributeToSocials(params: DistributionParams) {
   console.log(`🚀 Distributing "${params.title}" to Multi-Channel Network...`);
 
   const results = await Promise.allSettled([
@@ -16,17 +22,20 @@ export async function distributeToSocials(params: { title: string; content: stri
   return results;
 }
 
-async function triggerTwitterPost(params: any) {
+async function triggerTwitterPost(params: DistributionParams) {
+  void params;
   // Logic for Twitter API v2
   console.log("🐦 Twitter: Thread posted successfully.");
 }
 
-async function triggerYouTubeShort(params: any) {
+async function triggerYouTubeShort(params: DistributionParams) {
+  void params;
   // Logic for YouTube Data API
   console.log("🎥 YouTube: Short script queued for generation.");
 }
 
-async function triggerInstagramPost(params: any) {
+async function triggerInstagramPost(params: DistributionParams) {
+  void params;
   // Logic for Meta Graph API
   console.log("📸 Instagram: Visual post scheduled.");
 }

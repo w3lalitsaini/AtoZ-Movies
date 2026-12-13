@@ -18,17 +18,43 @@ import {
 import StarRating from "@/components/ui/StarRating";
 import toast from "react-hot-toast";
 import AdUnit from "@/components/ui/AdUnit";
-import DelayedDownload from "@/components/movies/DelayedDownload";
+import DelayedDownload, { type StreamingLink } from "@/components/movies/DelayedDownload";
 import { isSafeTrailerUrl } from "@/lib/security/url";
+import type { MovieSummary } from "@/services/recommendation.service";
 
-// Demo data removed.
+interface CastMember {
+  name: string;
+  character: string;
+  photo?: string;
+}
+
+interface MovieDetail extends MovieSummary {
+  description: string;
+  backdrop?: string;
+  duration?: number;
+  trailerUrl?: string;
+  platform?: string;
+  imdbRating?: number;
+  reviewCount?: number;
+  cast?: CastMember[];
+  streamingLinks?: StreamingLink[];
+}
+
+interface ReviewItem {
+  _id: string;
+  rating: number;
+  title?: string;
+  content?: string;
+  createdAt: string;
+  user?: { name?: string; avatar?: string };
+}
 
 export default function MovieDetailsPage() {
   const { slug } = useParams();
   const { data: session } = useSession();
-  const [movie, setMovie] = useState<any | null>(null);
-  const [reviews, setReviews] = useState<any[]>([]);
-  const [relatedMovies, setRelatedMovies] = useState<any[]>([]);
+  const [movie, setMovie] = useState<MovieDetail | null>(null);
+  const [reviews, setReviews] = useState<ReviewItem[]>([]);
+  const [relatedMovies, setRelatedMovies] = useState<MovieSummary[]>([]);
   const [loading, setLoading] = useState(true);
   const [reviewData, setReviewData] = useState({
     rating: 0,
@@ -57,33 +83,44 @@ export default function MovieDetailsPage() {
   }, [session, movie?._id]);
 
   useEffect(() => {
-    setLoading(true);
-    fetch(`/api/movies/${slug}`)
-      .then((r) => r.json())
-      .then((d) => {
+    let active = true;
+    (async () => {
+      setLoading(true);
+      try {
+        const r = await fetch(`/api/movies/${slug}`);
+        const d = await r.json();
+        if (!active) return;
         if (d.success) {
           setMovie(d.movie);
-          // Fetch reviews using real ID
           fetch(`/api/reviews?movieId=${d.movie._id}`)
-            .then((r) => r.json())
-            .then((rd) => setReviews(rd.success ? rd.reviews : []));
+            .then((res) => res.json())
+            .then((rd) => {
+              if (active) setReviews(rd.success ? rd.reviews : []);
+            });
 
-          // Fetch similar movies via recommendation engine
           fetch(`/api/recommendations?movieId=${d.movie._id}&limit=6`)
-            .then((r) => r.json())
-            .then((rel) =>
-              setRelatedMovies(
-                rel.success && Array.isArray(rel.movies)
-                  ? rel.movies.filter((m: any) => m._id !== d.movie._id)
-                  : [],
-              ),
-            );
+            .then((res) => res.json())
+            .then((rel) => {
+              if (active) {
+                setRelatedMovies(
+                  rel.success && Array.isArray(rel.movies)
+                    ? rel.movies.filter((m: MovieSummary) => m._id !== d.movie._id)
+                    : [],
+                );
+              }
+            });
         } else {
           setMovie(null);
         }
-      })
-      .catch(() => setMovie(null))
-      .finally(() => setLoading(false));
+      } catch {
+        if (active) setMovie(null);
+      } finally {
+        if (active) setLoading(false);
+      }
+    })();
+    return () => {
+      active = false;
+    };
   }, [slug]);
 
   const handleSubmitReview = async (e: React.FormEvent) => {
@@ -399,7 +436,7 @@ export default function MovieDetailsPage() {
                 Cast & Crew
               </h2>
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                {movie.cast?.map((actor: any) => (
+                {movie.cast?.map((actor) => (
                   <div
                     key={actor.name}
                     className="bg-white dark:bg-[#111] border border-gray-200 dark:border-[#1a1a1a] shadow-sm dark:shadow-none rounded-sm p-3 flex items-center gap-3"
@@ -573,11 +610,11 @@ export default function MovieDetailsPage() {
                       <div className="flex items-start justify-between mb-2">
                         <div className="flex items-center gap-3">
                           <div className="w-9 h-9 bg-[#e50914] rounded-full flex items-center justify-center text-white font-bold text-sm">
-                            {r.user.name.charAt(0).toUpperCase()}
+                            {(r.user?.name || "U").charAt(0).toUpperCase()}
                           </div>
                           <div>
                             <p className="text-[#111] dark:text-white font-semibold text-sm">
-                              {r.user.name}
+                              {r.user?.name || "User"}
                             </p>
                             <p className="text-gray-500 dark:text-[#555] text-xs">
                               {new Date(r.createdAt).toLocaleDateString()}

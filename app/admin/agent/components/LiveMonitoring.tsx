@@ -156,7 +156,7 @@ export default function LiveMonitoring() {
                         <div className="flex items-start gap-4">
                           <div className="text-yellow-500 mt-1 opacity-50"><FiZap size={10} /></div>
                           <p className="text-[10px] text-gray-400 font-mono leading-relaxed italic">
-                            "{log.metadata.reasoning.thought}"
+                            &quot;{log.metadata.reasoning.thought}&quot;
                           </p>
                         </div>
                         <div className="flex items-center justify-between gap-4 mt-2">

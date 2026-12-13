@@ -68,7 +68,7 @@ export async function researchMovie(title: string): Promise<MovieMetadata | null
         releaseDate: movie.release_date,
         voteAverage: movie.vote_average,
         voteCount: movie.vote_count,
-        genres: details.genres.map((g: any) => g.name)
+        genres: details.genres.map((g: { name: string }) => g.name)
       };
     }
     return null;

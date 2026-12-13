@@ -102,7 +102,21 @@ export default function ExperimentPanel() {
   );
 }
 
-function VariantSlot({ label, text, ctr, total, isWinner, color }: any) {
+function VariantSlot({
+  label,
+  text,
+  ctr,
+  total,
+  isWinner,
+  color,
+}: {
+  label: string;
+  text: string;
+  ctr: number;
+  total: number;
+  isWinner?: boolean;
+  color: string;
+}) {
   const percentage = (ctr / total) * 100;
   return (
     <div className="relative">

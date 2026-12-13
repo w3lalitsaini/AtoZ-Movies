@@ -14,12 +14,12 @@ export default function DMCAPage() {
       </h1>
       <div className="prose prose-invert max-w-none text-[#ccc] space-y-6">
         <p>
-          AtoZ Movies ("we", "us", or "our") respects the intellectual property rights
+          AtoZ Movies (&quot;we&quot;, &quot;us&quot;, or &quot;our&quot;) respects the intellectual property rights
           of others and expects its users to do the same. In accordance with the Digital
           Millennium Copyright Act of 1998, the text of which may be found on the U.S.
           Copyright Office website at <a href="http://www.copyright.gov/legislation/dmca.pdf" className="text-[#e50914] hover:underline" target="_blank" rel="noopener noreferrer">http://www.copyright.gov/legislation/dmca.pdf</a>,
           AtoZ Movies will respond expeditiously to claims of copyright infringement
-          committed using the AtoZ Movies website (the "Site") if such claims are reported
+          committed using the AtoZ Movies website (the &quot;Site&quot;) if such claims are reported
           to our Designated Copyright Agent identified below.
         </p>
 

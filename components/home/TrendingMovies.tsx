@@ -2,11 +2,10 @@
 import { useEffect, useState } from "react";
 import MovieCard, { MovieCardSkeleton } from "@/components/movies/MovieCard";
 import SectionHeader from "@/components/ui/SectionHeader";
-
-// Demo data removed to ensure real data usage.
+import type { MovieSummary } from "@/services/recommendation.service";
 
 export default function TrendingMovies() {
-  const [movies, setMovies] = useState<any[]>([]);
+  const [movies, setMovies] = useState<MovieSummary[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {

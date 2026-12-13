@@ -2,11 +2,10 @@
 import { useEffect, useState } from "react";
 import MovieCard, { MovieCardSkeleton } from "@/components/movies/MovieCard";
 import SectionHeader from "@/components/ui/SectionHeader";
-
-// Demo data removed.
+import type { MovieSummary } from "@/services/recommendation.service";
 
 export default function LatestUploads() {
-  const [movies, setMovies] = useState<any[]>([]);
+  const [movies, setMovies] = useState<MovieSummary[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -23,7 +22,7 @@ export default function LatestUploads() {
       <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3">
         {loading
           ? Array.from({ length: 6 }, (_, i) => <MovieCardSkeleton key={i} />)
-          : movies.map((m: any) => <MovieCard key={m._id} movie={m} />)
+          : movies.map((m) => <MovieCard key={m._id} movie={m} />)
         }
       </div>
     </section>

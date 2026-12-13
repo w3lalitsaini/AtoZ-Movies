@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import MovieCard, { MovieCardSkeleton } from "@/components/movies/MovieCard";
+import type { MovieSummary } from "@/services/recommendation.service";
 import SectionHeader from "@/components/ui/SectionHeader";
 import { FiFilter, FiChevronLeft, FiChevronRight } from "react-icons/fi";
 import AdUnit from "@/components/ui/AdUnit";
@@ -43,7 +44,7 @@ const CATEGORIES = [
 export default function MoviesContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
-  const [movies, setMovies] = useState<any[]>([]);
+  const [movies, setMovies] = useState<MovieSummary[]>([]);
   const [loading, setLoading] = useState(true);
   const [totalPages, setTotalPages] = useState(1);
   const [showFilters, setShowFilters] = useState(false);
@@ -59,7 +60,7 @@ export default function MoviesContent() {
   const page = parseInt(searchParams.get("page") || "1");
 
   useEffect(() => {
-    setLoading(true);
+    let active = true;
     const params = new URLSearchParams();
     if (category) params.set("category", category);
     if (genre) params.set("genre", genre);
@@ -72,14 +73,25 @@ export default function MoviesContent() {
     params.set("page", String(page));
     params.set("limit", "18");
 
-    fetch(`/api/movies?${params.toString()}`)
-      .then((r) => r.json())
-      .then((d) => {
-        setMovies(d.success ? d.movies : []);
-        setTotalPages(d.pagination?.pages || 1);
-      })
-      .catch(() => setMovies([]))
-      .finally(() => setLoading(false));
+    (async () => {
+      setLoading(true);
+      try {
+        const r = await fetch(`/api/movies?${params.toString()}`);
+        const d = await r.json();
+        if (active) {
+          setMovies(d.success ? d.movies : []);
+          setTotalPages(d.pagination?.pages || 1);
+        }
+      } catch {
+        if (active) setMovies([]);
+      } finally {
+        if (active) setLoading(false);
+      }
+    })();
+
+    return () => {
+      active = false;
+    };
   }, [category, genre, year, language, quality, platform, trending, topRated, page]);
 
   const updateFilter = (key: string, val: string) => {
@@ -214,7 +226,7 @@ export default function MoviesContent() {
             ? Array.from({ length: 18 }, (_, i) => (
                 <MovieCardSkeleton key={i} />
               ))
-            : movies.map((m: any) => <MovieCard key={m._id} movie={m} />)}
+            : movies.map((m) => <MovieCard key={m._id} movie={m} />)}
         </div>
 
         <div className="my-10">

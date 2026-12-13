@@ -61,7 +61,7 @@ export default function MemoryViewer() {
             <div className="p-3 bg-black/40 rounded-xl border border-white/5 flex items-start gap-3">
               <RiCompassLine className="text-gray-600 mt-0.5 shrink-0" />
               <p className="text-[10px] text-gray-400 font-bold italic leading-relaxed">
-                "{mem.context}"
+                &quot;{mem.context}&quot;
               </p>
             </div>
             

@@ -11,7 +11,10 @@ export interface GuardrailResult {
   reason?: string;
 }
 
-export async function validateContent(type: "movie" | "blog", data: any): Promise<GuardrailResult> {
+export async function validateContent(
+  type: "movie" | "blog",
+  data: { content: string; title: string; action?: string }
+): Promise<GuardrailResult> {
   // 1. Length Check
   if (type === "blog" && data.content.length < 500) {
     return { valid: false, reason: "Content too short (less than 500 chars)." };

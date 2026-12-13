@@ -9,7 +9,7 @@ import mongoose from "mongoose";
 export async function trackEngagement(entityId: string, type: "movie" | "blog", metrics: { views?: number; clicks?: number; bounceRate?: number }) {
   const id = new mongoose.Types.ObjectId(entityId);
   
-  const update: any = { $inc: {} };
+  const update: { $inc: Record<string, number>; bounceRate?: number } = { $inc: {} };
   if (metrics.views) update.$inc.views = metrics.views;
   if (metrics.clicks) update.$inc.clicks = metrics.clicks;
   if (metrics.bounceRate) update.bounceRate = metrics.bounceRate;

@@ -46,7 +46,7 @@ export async function generateRoadmap() {
     });
 
     return roadmap;
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("Strategy generation failed:", error);
     return null;
   }

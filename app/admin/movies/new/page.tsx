@@ -167,7 +167,7 @@ export default function NewMoviePage() {
         }));
         
         if (aiData.cast) {
-          setCast(aiData.cast.map((c: any) => ({
+          setCast(aiData.cast.map((c: { name: string; character: string }) => ({
             name: c.name,
             character: c.character,
             photo: "",

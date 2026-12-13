@@ -4,25 +4,29 @@ import Blog from "@/models/Blog";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 
+import { parsePaginationParams } from "@/schemas/common.schema";
+
 export async function GET(req: NextRequest) {
   try {
     await connectDB();
     const { searchParams } = new URL(req.url);
-    const page = parseInt(searchParams.get("page") || "1");
-    const limit = parseInt(searchParams.get("limit") || "9");
+    const { page, limit, skip } = parsePaginationParams(searchParams, 9, 50);
     const tag = searchParams.get("tag");
     const category = searchParams.get("category");
     const search = searchParams.get("search");
 
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const session = await getServerSession(authOptions);
-    const query: any = (session?.user?.role === "admin" || session?.user?.role === "moderator") ? {} : { status: "published" };
-    
+    const query: Record<string, unknown> =
+      session?.user?.role === "admin" ||
+      session?.user?.role === "owner" ||
+      session?.user?.role === "moderator"
+        ? {}
+        : { status: "published" };
+
     if (tag) query.tags = { $in: [tag] };
     if (category) query.category = category;
     if (search) query.$text = { $search: search };
 
-    const skip = (page - 1) * limit;
     const total = await Blog.countDocuments(query);
     const posts = await Blog.find(query)
       .populate("author", "name avatar")

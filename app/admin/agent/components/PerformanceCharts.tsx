@@ -5,8 +5,14 @@ import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContai
 import { motion } from "framer-motion";
 import { RiLineChartLine, RiMoneyDollarCircleLine, RiPieChartLine, RiInformationLine } from "react-icons/ri";
 
+interface RevenuePoint {
+  name: string;
+  revenue: number;
+  cost: number;
+}
+
 export default function PerformanceCharts() {
-  const [data, setData] = useState<any[]>([]);
+  const [data, setData] = useState<RevenuePoint[]>([]);
   const [totals, setTotals] = useState({ revenue: "0", cost: "0", roi: "0" });
 
   useEffect(() => {
@@ -129,7 +135,15 @@ export default function PerformanceCharts() {
   );
 }
 
-const CustomTooltip = ({ active, payload, label }: any) => {
+const CustomTooltip = ({
+  active,
+  payload,
+  label,
+}: {
+  active?: boolean;
+  payload?: { value?: number | string }[];
+  label?: string;
+}) => {
   if (active && payload && payload.length) {
     return (
       <div className="glass-panel p-4 rounded-2xl border-white/10 shadow-2xl backdrop-blur-3xl">

@@ -4,10 +4,16 @@ import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { RiMovieLine, RiFlashlightLine, RiCheckDoubleLine, RiExternalLinkLine, RiErrorWarningLine, RiPulseLine, RiFocus3Line } from "react-icons/ri";
 
+interface GeneratedMovieResult {
+  title: string;
+  slug: string;
+  poster?: string;
+}
+
 export default function ManualCreationPanel() {
   const [title, setTitle] = useState("");
   const [status, setStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
-  const [result, setResult] = useState<any>(null);
+  const [result, setResult] = useState<GeneratedMovieResult | null>(null);
   const [error, setError] = useState("");
 
   const handleGenerate = async () => {
@@ -31,9 +37,9 @@ export default function ManualCreationPanel() {
         setStatus("error");
         setError(data.error || "Failed to generate content");
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       setStatus("error");
-      setError(err.message);
+      setError(err instanceof Error ? err.message : "Request failed");
     }
   };
 
@@ -103,7 +109,7 @@ export default function ManualCreationPanel() {
               <p className="text-xs text-gray-400 font-black uppercase tracking-widest animate-pulse">
                 AI is working on your movie...
               </p>
-              <p className="text-[10px] text-gray-600 mt-2 italic font-medium">Check "LIVE LOGS" below for details</p>
+              <p className="text-[10px] text-gray-600 mt-2 italic font-medium">Check &quot;LIVE LOGS&quot; below for details</p>
             </motion.div>
           )}
 

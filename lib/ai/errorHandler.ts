@@ -8,16 +8,17 @@ export interface ErrorContext {
   task: string;
   agent?: string;
   retryCount: number;
-  payload: any;
+  payload: unknown;
 }
 
-export async function handleAgentFailure(error: any, context: ErrorContext) {
+export async function handleAgentFailure(error: unknown, context: ErrorContext) {
   const maxRetries = 3;
+  const errMsg = error instanceof Error ? error.message : String(error);
   
   await AgentLog.create({
     action: context.task,
-    status: "error",
-    details: `Task failed: ${error.message}. Retry ${context.retryCount}/${maxRetries}`
+    status: "fail",
+    details: `Task failed: ${errMsg}. Retry ${context.retryCount}/${maxRetries}`
   });
 
   if (context.retryCount < maxRetries) {

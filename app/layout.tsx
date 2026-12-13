@@ -27,9 +27,6 @@ export const metadata: Metadata = {
     "official trailers",
     "streaming",
   ],
-  alternates: {
-    canonical: siteUrl,
-  },
   openGraph: {
     type: "website",
     siteName: "AtoZ Movies",

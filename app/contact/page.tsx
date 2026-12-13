@@ -15,7 +15,7 @@ export default function ContactPage() {
       <div className="bg-[#111] border border-[#222] rounded-sm p-8 text-[#ccc]">
         <p className="mb-6 leading-relaxed">
           If you have any questions, suggestions, or concerns regarding
-          AtoZ Movies, please feel free to reach out. We value our users' feedback
+          AtoZ Movies, please feel free to reach out. We value our users&apos; feedback
           and strive to respond to all inquiries as quickly as possible.
         </p>
 

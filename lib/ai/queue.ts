@@ -3,7 +3,7 @@
  * Handles asynchronous execution of agent tasks with priority support.
  */
 
-import { Queue, Worker, Job } from "bullmq";
+import { Queue, ConnectionOptions } from "bullmq";
 import IORedis from "ioredis";
 
 // Reuse Redis connection
@@ -13,14 +13,14 @@ const redisConnection = new IORedis(process.env.REDIS_URL || "redis://127.0.0.1:
   retryStrategy: (times) => Math.min(times * 50, 2000),
 });
 
-redisConnection.on("error", (err: any) => {
+redisConnection.on("error", (err: NodeJS.ErrnoException) => {
   if (err.code === "ECONNREFUSED") {
     // console.warn("Redis connection failed. Queueing disabled.");
   }
 });
 
 export const agentQueue = new Queue("agent-tasks", { 
-  connection: redisConnection as any,
+  connection: redisConnection as unknown as ConnectionOptions,
   defaultJobOptions: {
     attempts: 3,
     backoff: {
@@ -34,7 +34,11 @@ export const agentQueue = new Queue("agent-tasks", {
 /**
  * Add a task to the queue with priority
  */
-export async function addTask(name: string, data: any, priority: number = 3) {
+export async function addTask(
+  name: string,
+  data: Record<string, unknown> | object,
+  priority: number = 3
+) {
   return await agentQueue.add(name, data, { priority });
 }
 

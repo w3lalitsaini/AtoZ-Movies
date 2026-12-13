@@ -3,13 +3,14 @@ import { useSession } from "next-auth/react";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import MovieCard, { MovieCardSkeleton } from "@/components/movies/MovieCard";
+import type { MovieSummary } from "@/services/recommendation.service";
 import { FiHeart } from "react-icons/fi";
 import Link from "next/link";
 
 export default function FavoritesPage() {
-  const { data: session, status } = useSession();
+  const { status } = useSession();
   const router = useRouter();
-  const [movies, setMovies] = useState<any[]>([]);
+  const [movies, setMovies] = useState<MovieSummary[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {

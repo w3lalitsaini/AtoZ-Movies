@@ -17,7 +17,10 @@ export const PLATFORM_GOALS: BusinessGoals = {
   maxCostPerTask: 0.50
 };
 
-export function evaluateAgainstGoals(stats: any): number {
+export function evaluateAgainstGoals(stats: {
+  traffic: number;
+  revenue: number;
+}): number {
   const trafficProgress = (stats.traffic / PLATFORM_GOALS.targetTraffic) * 100;
   const revenueProgress = (stats.revenue / PLATFORM_GOALS.targetRevenue) * 100;
   

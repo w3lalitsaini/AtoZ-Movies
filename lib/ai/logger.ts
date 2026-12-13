@@ -22,7 +22,7 @@ export async function logAgentActivity(params: {
   action: string;
   details: string;
   reasoning?: Reasoning;
-  metadata?: any;
+  metadata?: Record<string, unknown>;
 }) {
   await connectDB();
   

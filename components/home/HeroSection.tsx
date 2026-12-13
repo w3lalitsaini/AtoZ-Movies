@@ -3,12 +3,16 @@ import { useState, useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { FiPlay, FiStar, FiCalendar, FiClock, FiChevronLeft, FiChevronRight, FiInfo } from "react-icons/fi";
+import type { MovieSummary } from "@/services/recommendation.service";
 
-// Demo featured movies for when DB is empty
-
+interface HeroMovie extends MovieSummary {
+  backdrop?: string;
+  description?: string;
+  duration?: number;
+}
 
 export default function HeroSection() {
-  const [movies, setMovies] = useState<any[]>([]);
+  const [movies, setMovies] = useState<HeroMovie[]>([]);
   const [loading, setLoading] = useState(true);
   const [current, setCurrent] = useState(0);
   const [animating, setAnimating] = useState(false);

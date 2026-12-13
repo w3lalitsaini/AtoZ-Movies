@@ -53,7 +53,7 @@ export default function ErrorReport() {
             </div>
             
             <p className="text-xs text-red-400/80 font-bold mb-6 italic">
-              "{err.error}"
+              &quot;{err.error}&quot;
             </p>
 
             <div className="flex gap-3">

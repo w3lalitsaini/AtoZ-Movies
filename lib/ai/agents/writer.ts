@@ -9,7 +9,7 @@ import { getGroqCompletion } from "../groq";
 export interface WritingParams {
   type: "review" | "blog";
   topic: string;
-  context: any;
+  context: unknown;
 }
 
 export async function generateContent(params: WritingParams): Promise<string> {

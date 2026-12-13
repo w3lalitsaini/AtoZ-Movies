@@ -3,11 +3,10 @@ import { useEffect, useState, useRef } from "react";
 import MovieCard, { MovieCardSkeleton } from "@/components/movies/MovieCard";
 import SectionHeader from "@/components/ui/SectionHeader";
 import { FiChevronLeft, FiChevronRight } from "react-icons/fi";
-
-// Demo data removed.
+import type { MovieSummary } from "@/services/recommendation.service";
 
 export default function TopRated() {
-  const [movies, setMovies] = useState<any[]>([]);
+  const [movies, setMovies] = useState<MovieSummary[]>([]);
   const [loading, setLoading] = useState(true);
   const scrollRef = useRef<HTMLDivElement>(null);
 
@@ -45,7 +44,7 @@ export default function TopRated() {
                   <MovieCardSkeleton />
                 </div>
               ))
-            : movies.map((m: any) => (
+            : movies.map((m) => (
                 <div key={m._id} className="shrink-0 w-40">
                   <MovieCard movie={m} size="sm" />
                 </div>

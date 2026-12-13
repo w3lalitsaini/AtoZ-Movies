@@ -6,7 +6,7 @@ export interface IKnowledge extends Document {
   performanceScore: number; // 0-100
   conversionRate: number;
   lastSuccessfulUse: Date;
-  metadata: any;
+  metadata: Record<string, unknown>;
 }
 
 const KnowledgeSchema = new Schema<IKnowledge>(

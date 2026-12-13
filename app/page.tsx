@@ -1,4 +1,5 @@
 import { Metadata } from "next";
+import { getSiteUrl } from "@/lib/seo";
 import HeroSection from "@/components/home/HeroSection";
 import TrendingMovies from "@/components/home/TrendingMovies";
 import LatestUploads from "@/components/home/LatestUploads";
@@ -14,6 +15,9 @@ export const metadata: Metadata = {
   title: "AtoZ Movies – Your Ultimate Movie Destination",
   description:
     "Discover Bollywood, Hollywood, South Hindi Dubbed movies and web series.",
+  alternates: {
+    canonical: getSiteUrl(),
+  },
 };
 
 export default function HomePage() {

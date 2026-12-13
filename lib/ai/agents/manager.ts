@@ -15,7 +15,7 @@ import { logAgentActivity } from "../logger";
 export interface AgentTask {
   action: "create" | "update" | "delete" | "optimize";
   type: "movie" | "blog";
-  payload: any;
+  payload: Record<string, unknown>;
   priority: number;
   reason: string;
 }
@@ -65,7 +65,10 @@ export async function decideNextActions(): Promise<AgentTask[]> {
 
   // 1.1 Decisional Context: Check ROI & Goals
   const recentRevenue = await Revenue.find().sort({ createdAt: -1 }).limit(7);
-  const totalRevenue = recentRevenue.reduce((acc, r: any) => acc + r.amount, 0);
+  const totalRevenue = recentRevenue.reduce(
+    (acc, r: { amount?: number }) => acc + (r.amount || 0),
+    0
+  );
   const totalCost = 50; // Simulated cost for now
   const roi = ((totalRevenue - totalCost) / totalCost) * 100;
 
@@ -87,7 +90,10 @@ export async function decideNextActions(): Promise<AgentTask[]> {
   }
 
   // 1.2 Strategic Alignment: Check Traffic Goals
-  const currentTraffic = feedback.reduce((acc, f: any) => acc + (f.views || 0), 0);
+  const currentTraffic = feedback.reduce(
+    (acc, f: { views?: number }) => acc + (f.views || 0),
+    0
+  );
   const targetTraffic = config.goals?.trafficTarget || 100000;
   if (currentTraffic < (targetTraffic / 4)) {
     await logAgentActivity({

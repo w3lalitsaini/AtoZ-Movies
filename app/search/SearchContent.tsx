@@ -27,7 +27,7 @@ export default function SearchContent() {
 
   useEffect(() => {
     if (!q && !genre && !year && !language && !rating) return;
-    setLoading(true);
+    let active = true;
     const params = new URLSearchParams();
     if (q) params.set("q", q);
     if (genre) params.set("genre", genre);
@@ -36,11 +36,25 @@ export default function SearchContent() {
     if (rating) params.set("rating", rating);
     params.set("limit", "18");
 
-    fetch(`/api/search?${params.toString()}`)
-      .then(r => r.json())
-      .then(d => { setResults(d.success ? d.movies : []); setTotal(d.total || 0); })
-      .catch(() => setResults([]))
-      .finally(() => setLoading(false));
+    (async () => {
+      setLoading(true);
+      try {
+        const r = await fetch(`/api/search?${params.toString()}`);
+        const d = await r.json();
+        if (active) {
+          setResults(d.success ? d.movies : []);
+          setTotal(d.total || 0);
+        }
+      } catch {
+        if (active) setResults([]);
+      } finally {
+        if (active) setLoading(false);
+      }
+    })();
+
+    return () => {
+      active = false;
+    };
   }, [q, genre, year, language, rating]);
 
   const setParam = (key: string, val: string) => {

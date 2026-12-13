@@ -56,7 +56,7 @@ export async function optimizeSystem() {
     await AgentLog.create({
       action: "meta_optimization",
       status: "success",
-      details: `System Health: ${optimization.systemHealth}%. Prompt improvements suggested for: ${optimization.promptImprovements.map((i: any) => i.agent).join(", ")}`
+      details: `System Health: ${optimization.systemHealth}%. Prompt improvements suggested for: ${optimization.promptImprovements.map((i: { agent: string }) => i.agent).join(", ")}`
     });
 
     // 5. SELF-EVOLUTION: Actually update the prompt config
