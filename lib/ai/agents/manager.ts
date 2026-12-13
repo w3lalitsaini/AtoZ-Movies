@@ -21,20 +21,27 @@ export interface AgentTask {
 }
 
 export async function decideNextActions(): Promise<AgentTask[]> {
-  // 🛡️ Global Kill-Switch Check
-  const config = await AgentConfig.findOne() || await AgentConfig.create({});
-  if (!config.isActive) {
+  // 🛡️ Global Kill-Switch & Agent Activation Check
+  const config = (await AgentConfig.findOne()) || (await AgentConfig.create({}));
+  const managerActive =
+    Boolean(config.systemEnabled) &&
+    Array.isArray(config.activeAgents) &&
+    config.activeAgents.includes("manager");
+
+  if (!managerActive) {
     await logAgentActivity({
       agent: "manager",
       level: "warning",
       action: "system_halt",
-      details: "Sovereign AI System is currently INACTIVE. Aborting all autonomous decisions.",
+      details: !config.systemEnabled
+        ? "AI System is disabled (systemEnabled: false). Aborting autonomous decisions."
+        : "Manager agent is disabled in AgentConfig.activeAgents. Aborting.",
       reasoning: {
-        thought: "System isActive flag is FALSE. Obeying human override.",
-        alternatives: ["Continue anyway", "Abort", "Report error"],
+        thought: "System or manager agent is disabled in AgentConfig. Obeying human override.",
+        alternatives: ["Abort"],
         decision: "Abort",
-        confidence: 1.0
-      }
+        confidence: 1.0,
+      },
     });
     return [];
   }
@@ -111,7 +118,9 @@ export async function decideNextActions(): Promise<AgentTask[]> {
   }
 
   if (!GEMINI_API_KEY) {
-    console.warn("Using rule-based fallback (No GEMINI_API_KEY)");
+    if (!config.featureToggles?.autoGen) {
+      return [];
+    }
     return [{ action: "create", type: "movie", payload: trending[0], priority: 1, reason: "Fallback rule" }];
   }
 

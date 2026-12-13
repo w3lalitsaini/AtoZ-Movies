@@ -2,59 +2,42 @@
 
 **Date:** 2026-12-13  
 **Repository:** `https://github.com/w3lalitsaini/AtoZ-Movies`  
-**Recommendation:** **NO-GO for Production** until isolated staging integration & browser tests pass and the exposed Gmail App Password is rotated.
+**HEAD Commit:** `f52c4cf` (+ uncommitted AI worker/activation/security changes in working tree)  
+**Final Decision:** **NO-GO** for Production
 
 ---
 
-## 1. Automated Quality Checks Executed (Latest Run)
+## 1. Automated Quality & Mocked Verification Matrix
 
-| Check | Command | Mode | Result | Details |
-| :--- | :--- | :--- | :--- | :--- |
-| **ESLint** | `npm run lint` | Static | **PASS (0 errors)** | 0 errors, 64 warnings (down from 139 errors, 102 warnings at baseline). Remaining warnings are unused imports and `<img>` previews in admin forms. |
-| **Unit & Integration Tests** | `npm test` | Mocked DB/Session/Redis | **PASS (40/40)** | 11 test files, 40 tests passed (Vitest). |
-| **TypeScript Check** | `npx tsc --noEmit` | Static | **PASS (0 errors)** | Strict TypeScript compilation succeeded. |
-| **Production Build** | `npm run build` | Build | **PASS** | Next.js 16.1.6 Turbopack compiled and generated 70 routes. Note: `ioredis` logs `ECONNREFUSED 127.0.0.1:6379` during build when local Redis is not running (non-fatal). |
-
----
-
-## 2. Test Coverage Breakdown (Mocked vs. Live Staging)
-
-| Suite | File | Mode | Status |
-| :--- | :--- | :--- | :--- |
-| RBAC & Role Escalation | `tests/security/rbac.test.ts` | Mocked (`next-auth`) | **PASS (5/5)** |
-| URL & SSRF Validation | `tests/security/url.test.ts` | Unit | **PASS (3/3)** |
-| Rate Limiter Fallback | `tests/security/rate-limit.test.ts` | Unit (in-memory) | **PASS (1/1)** |
-| Auth Schemas & OTP Lifecycle | `tests/auth/auth-service.test.ts` | Mocked Mongoose (`User`, `OTP`) | **PASS (5/5)** |
-| Admin/Upload/Cron Auth | `tests/auth/admin-routes.test.ts` | Mocked (`next-auth`, DB) | **PASS (3/3)** |
-| Pagination, Sort & Zod Schemas | `tests/api/schemas-and-pagination.test.ts` | Unit | **PASS (4/4)** |
-| Movie Rights, Collections & Ratings | `tests/api/movies-and-collections.test.ts` | Mocked Mongoose | **PASS (3/3)** |
-| Watch History & Review Actions | `tests/api/history-and-reviews.test.ts` | Mocked Mongoose & Session | **PASS (5/5)** |
-| Recommendation Scoring & RBAC | `tests/api/recommendations.test.ts` | Unit + Mocked Session | **PASS (4/4)** |
-| Admin CMS, Moderation & AI Drafts | `tests/api/admin-cms-and-ai.test.ts` | Mocked Mongoose & Session | **PASS (4/4)** |
-| SEO & JSON-LD Builders | `tests/api/seo.test.ts` | Unit | **PASS (3/3)** |
-| **Live Staging Integration** | — | Real MongoDB, SMTP, Cloudinary, Redis | **NOT EXECUTED** |
-| **Browser & Responsive E2E** | — | Desktop / Tablet / Mobile | **NOT EXECUTED** |
+| Test ID | Scope | Mode | Expected | Actual | Status | Evidence |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **QA-01** | ESLint (`npm run lint`) | Static | 0 errors | 0 errors, 64 warnings | **PASS** | `npm run lint` exit 0 |
+| **QA-02** | TypeScript (`npx tsc --noEmit`) | Static | 0 errors | 0 errors | **PASS** | `tsc` exit 0 |
+| **QA-03** | Production Build (`npm run build`) | Build | Compiles cleanly | 70 routes built, 0 Redis errors | **PASS** | `next build` exit 0 |
+| **QA-04** | Unit & Mocked API Tests (`npm test`) | Mocked DB/Session/BullMQ | All tests pass | 13 files, 53 tests passed | **PASS** | `vitest run` exit 0 |
 
 ---
 
-## 3. Why Live Staging & Browser Tests Were Not Executed
+## 2. Security & Pipeline Test Matrix (Mocked vs. Live Staging)
 
-- Neither `.env.staging` nor `.env.test` exists in the workspace, and no isolated staging MongoDB, SMTP, or Cloudinary credentials were provided.
-- Per the non-negotiable rule *"Never connect tests to the production database"* and *"Use a separate staging MongoDB database and isolated credentials"*, live read/write tests were **not** run against `.env`.
+| Test ID | Scenario | Mode | Expected | Actual | Status | Evidence / Notes |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **SEC-01** | Unauthenticated / non-admin on `/api/admin/*` | Mocked (`next-auth`) | `401` / `403` | `401` / `403` | **PASS** | `tests/auth/admin-routes.test.ts`, `tests/ai/worker-and-activation.test.ts` |
+| **SEC-02** | Disabled `systemEnabled` or disabled agent | Mocked `AgentConfig` | `409` API / `UnrecoverableError` worker | `409` / `UnrecoverableError` | **PASS** | `tests/ai/worker-and-activation.test.ts` |
+| **SEC-03** | SSRF & redirect protection on social webhooks | Unit (`isSafeExternalUrl` + `redirect: "manual"`) | Private/metadata IPs blocked | Blocked (`status: "failed"`, `posted: false`) | **PASS** | `tests/security/url.test.ts`, `tests/ai/worker-and-activation.test.ts` |
+| **SEC-04** | Rate limiting on `send-otp` & `create-manual` | Unit (`checkRateLimit`) | `429` after threshold | In-memory limiter enforces limit | **PASS** | `tests/security/rate-limit.test.ts`, `app/api/admin/agent/create-manual/route.ts` |
+| **SEC-05** | Duplicate job prevention (`buildDeterministicJobId`) | Unit | Same normalized title yields same `jobId` | Deterministic `jobId` generated | **PASS** | `tests/ai/worker-and-activation.test.ts` |
+| **SEC-06** | Unconfigured social distributor state | Unit | Honest `not_configured`, `posted: false` | Returns `not_configured` for all 3 | **PASS** | `tests/ai/worker-and-activation.test.ts` |
+| **STG-01** | Live MongoDB Atlas staging CRUD & indexes | Live Staging | Real DB persistence | Not executed | **BLOCKED** | No `.env.staging` / isolated staging DB |
+| **STG-02** | Live Redis + persistent BullMQ worker (`jobs/agent-worker.ts`) | Live Staging | Real queue → worker → `AIJob`/`AgentLog` | Not executed | **BLOCKED** | No staging Redis or persistent worker host |
+| **STG-03** | Live TMDB + Groq + Cloudinary + rotated SMTP | Live Staging | Real external API & email delivery | Not executed | **BLOCKED** | Old Gmail App Password rotation not confirmed; no staging keys |
+| **BRW-01** | Desktop, Tablet & Mobile browser journeys | Live Staging Browser | Responsive UI, auth, search, admin | Not executed | **BLOCKED** | No live staging URL provisioned |
 
 ---
 
-## 4. SEO Verification Summary
+## 3. Blockers Preventing Production GO
 
-- Fixed root canonical inheritance bug: moved root `alternates.canonical` from `app/layout.tsx` to `app/page.tsx` and added `app/blog/layout.tsx` with canonical `/blog`.
-- Verified unique canonicals and `generateMetadata` on `/`, `/movies`, `/movies/[slug]`, `/blog`, `/blog/[slug]`, and `/search`.
-- Verified `lib/seo.ts` omits `AggregateRating` when `reviewCount === 0` (no fabricated ratings).
-- Verified `app/sitemap.ts` dynamically queries active `Movie` and published `Blog` records, and `app/robots.ts` disallows `/admin/`, `/api/`, `/user/`, `/auth/`.
-
----
-
-## 5. Production Deployment Blockers (NO-GO)
-
-1. **Rotate Exposed Gmail App Password** present in git commit `0eaa78b` and configure the rotated credential in staging/production env.
-2. **Provision Isolated Staging Services** (`.env.staging` with separate MongoDB database, rotated SMTP, staging Cloudinary folder/account, Upstash Redis) and run live integration tests.
-3. **Execute Desktop, Tablet & Mobile Browser Testing** against the live staging deployment.
+1. **No Isolated Staging Infrastructure Configured:** `.env.staging` and `.env.test` do not exist; live DB/Redis/SMTP/Cloudinary tests were blocked to protect production data.
+2. **Uncommitted AI Worker Changes:** AI worker, activation, distributor, and rate-limit changes are currently in the working tree (uncommitted after `f52c4cf`).
+3. **Exposed Historical SMTP Secret:** The Gmail App Password in commit `0eaa78b` must be confirmed rotated in Google Account settings.
+4. **Separate Worker Deployment Required:** Vercel serverless cannot run persistent BullMQ workers; `jobs/agent-worker.ts` must be deployed to a persistent Node host if `mode: "async"` or cron queueing is used.

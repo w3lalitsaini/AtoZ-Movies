@@ -39,8 +39,17 @@ export async function logAgentActivity(params: {
     }
   });
 
-  // Broadcast to SSE via Redis PubSub
-  await redis.publish("agent-logs", JSON.stringify(logEntry));
+  // Broadcast to SSE via Redis PubSub only when Upstash Redis is configured
+  if (
+    process.env.UPSTASH_REDIS_REST_URL &&
+    process.env.UPSTASH_REDIS_REST_TOKEN
+  ) {
+    try {
+      await redis.publish("agent-logs", JSON.stringify(logEntry));
+    } catch {
+      // Redis pub/sub failure must not crash agent execution
+    }
+  }
 
   console.log(`[${params.level.toUpperCase()}] ${params.agent}: ${params.details}`);
   
