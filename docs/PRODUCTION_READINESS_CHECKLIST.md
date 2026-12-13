@@ -13,7 +13,7 @@
 - [x] `middleware.ts` + per-route `requireRole` RBAC on all admin/user/blog/agent endpoints
 - [x] Rate limiting on OTP, auth, newsletter, and `POST /api/admin/agent/create-manual`
 - [x] SSRF + `redirect: "manual"` protection on media upload and social distributor webhooks
-- [ ] **MANUAL BLOCKER:** Confirm the old Gmail App Password in commit `0eaa78b` has been revoked/rotated
+- [x] Old Gmail App Password in commit `0eaa78b` confirmed revoked/rotated by user (2026-12-14)
 
 ## Staging Infrastructure & Live Verification
 - [ ] Provision isolated staging `.env.staging` (MongoDB Atlas Free, Inngest Cloud Free, Gemini API, rotated SMTP, Cloudinary, TMDB)
