@@ -1,11 +1,11 @@
 # Production Readiness Checklist
 
 ## Git & Release Hygiene
-- [x] `.env.staging.example`, `docs/STAGING_SETUP.md`, and `docs/WORKER_DEPLOYMENT.md` prepared
+- [x] `.env.staging.example`, `docs/STAGING_SETUP.md`, `docs/BACKGROUND_JOBS_ARCHITECTURE.md`, `docs/GEMINI_SETUP.md`, and `docs/VERCEL_DEPLOYMENT.md` prepared
 - [x] `npm run lint` passes (**0 errors**, 64 non-blocking warnings)
-- [x] `npm test` passes (**13 files, 53 tests** — mocked DB/session/BullMQ)
+- [x] `npm test` passes (**13 files, 52 tests** — mocked DB/session/Inngest/Gemini)
 - [x] `npx tsc --noEmit` passes (**0 errors**)
-- [x] `npm run build` passes (**70 routes generated**)
+- [x] `npm run build` passes (**72 routes generated**)
 
 ## Security & Secrets
 - [x] Hardcoded SMTP credentials removed from source (`services/auth.service.ts` uses `process.env`)
@@ -16,9 +16,9 @@
 - [ ] **MANUAL BLOCKER:** Confirm the old Gmail App Password in commit `0eaa78b` has been revoked/rotated
 
 ## Staging Infrastructure & Live Verification
-- [ ] Provision isolated staging `.env.staging` (MongoDB, Redis, rotated SMTP, Cloudinary, TMDB, Groq)
-- [ ] Deploy/start persistent BullMQ worker (`jobs/agent-worker.ts`) against staging Redis + MongoDB
-- [ ] Run live AI pipeline tests (`sync`, `async`, duplicate job, disabled agent, retry, timeout, `SIGINT`)
+- [ ] Provision isolated staging `.env.staging` (MongoDB Atlas Free, Inngest Cloud Free, Gemini API, rotated SMTP, Cloudinary, TMDB)
+- [ ] Deploy Vercel Preview and sync `/api/inngest` in Inngest Cloud dashboard
+- [ ] Run live AI pipeline tests (`async` via Inngest, `sync`, duplicate `idempotencyKey`, `enqueue_failed` retry, disabled agent, kill switch)
 - [ ] Run Desktop, Tablet, and Mobile browser E2E tests against staging URL
 - [ ] Verify live `GET /sitemap.xml` and `GET /robots.txt` on staging URL
 

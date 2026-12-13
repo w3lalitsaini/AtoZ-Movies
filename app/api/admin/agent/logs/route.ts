@@ -1,5 +1,6 @@
-import { NextRequest } from "next/server";
-import { Redis } from "ioredis";
+import { NextRequest, NextResponse } from "next/server";
+import connectDB from "@/lib/db";
+import AgentLog from "@/models/AgentLog";
 import { requireRole } from "@/lib/security/rbac";
 
 export const dynamic = "force-dynamic";
@@ -8,49 +9,46 @@ export async function GET(req: NextRequest) {
   const auth = await requireRole(["admin", "owner"]);
   if (auth.error) return auth.error;
 
-  if (!process.env.REDIS_URL) {
-    return new Response(
-      `data: ${JSON.stringify({ type: "unavailable", reason: "Redis not configured" })}\n\n`,
-      {
-        headers: {
-          "Content-Type": "text/event-stream",
-          "Cache-Control": "no-cache",
-        },
-      }
-    );
+  const { searchParams } = new URL(req.url);
+  if (searchParams.get("format") === "json") {
+    try {
+      await connectDB();
+      const logs = await AgentLog.find()
+        .sort({ createdAt: -1 })
+        .limit(50)
+        .lean();
+      return NextResponse.json({ success: true, logs });
+    } catch {
+      return NextResponse.json(
+        { success: false, error: "Failed to load logs" },
+        { status: 500 }
+      );
+    }
   }
 
+  // MongoDB-backed SSE stream (no Redis required)
   const stream = new ReadableStream({
     async start(controller) {
       const encoder = new TextEncoder();
-      const sub = new Redis(process.env.REDIS_URL as string);
-
       try {
+        await connectDB();
         controller.enqueue(
           encoder.encode(`data: ${JSON.stringify({ type: "connected" })}\n\n`)
         );
 
-        await sub.subscribe("agent-logs");
-        sub.on("message", (channel, message) => {
-          if (channel === "agent-logs") {
-            try {
-              controller.enqueue(encoder.encode(`data: ${message}\n\n`));
-            } catch {
-              // Stream already closed
-            }
-          }
-        });
+        const recent = await AgentLog.find()
+          .sort({ createdAt: -1 })
+          .limit(20)
+          .lean();
 
-        req.signal.addEventListener("abort", () => {
-          sub.quit();
-          try {
-            controller.close();
-          } catch {
-            // Already closed
-          }
-        });
+        for (const entry of recent.reverse()) {
+          controller.enqueue(
+            encoder.encode(`data: ${JSON.stringify(entry)}\n\n`)
+          );
+        }
+
+        controller.close();
       } catch {
-        sub.quit();
         try {
           controller.close();
         } catch {
@@ -64,7 +62,6 @@ export async function GET(req: NextRequest) {
     headers: {
       "Content-Type": "text/event-stream",
       "Cache-Control": "no-cache",
-      Connection: "keep-alive",
     },
   });
 }

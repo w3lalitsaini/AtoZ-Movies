@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import mongoose from "mongoose";
-import { Redis } from "ioredis";
 import connectDB from "@/lib/db";
+import { getConfiguredGeminiModel, isGeminiConfigured } from "@/lib/ai/gemini";
 import { requireRole } from "@/lib/security/rbac";
 
 export async function GET() {
@@ -10,34 +10,32 @@ export async function GET() {
 
   const health: {
     mongodb: string;
-    redis: string;
+    inngest: string;
+    gemini: string;
     tmdb: string;
     latency: Record<string, string>;
   } = {
     mongodb: "checking",
-    redis: "checking",
+    inngest: "checking",
+    gemini: "checking",
     tmdb: "checking",
     latency: {},
   };
 
   try {
+    const startDb = Date.now();
     await connectDB();
     health.mongodb =
       mongoose.connection.readyState === 1 ? "connected" : "disconnected";
+    health.latency.mongodb = `${Date.now() - startDb}ms`;
 
-    if (process.env.REDIS_URL) {
-      const startRedis = Date.now();
-      const redis = new Redis(process.env.REDIS_URL);
-      try {
-        await redis.ping();
-        health.redis = "active";
-        health.latency.redis = `${Date.now() - startRedis}ms`;
-      } finally {
-        await redis.quit();
-      }
-    } else {
-      health.redis = "not_configured";
-    }
+    health.inngest = process.env.INNGEST_EVENT_KEY
+      ? "configured"
+      : "dev_or_unconfigured";
+
+    health.gemini = isGeminiConfigured()
+      ? `configured (${getConfiguredGeminiModel()})`
+      : "not_configured";
 
     if (process.env.TMDB_API_KEY) {
       const startTmdb = Date.now();

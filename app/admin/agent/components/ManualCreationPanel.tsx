@@ -6,8 +6,10 @@ import { RiMovieLine, RiFlashlightLine, RiCheckDoubleLine, RiExternalLinkLine, R
 
 interface GeneratedMovieResult {
   title: string;
-  slug: string;
-  poster?: string;
+  slug?: string;
+  jobId?: string;
+  modelName?: string;
+  status?: string;
 }
 
 export default function ManualCreationPanel() {
@@ -32,7 +34,14 @@ export default function ManualCreationPanel() {
       const data = await res.json();
       if (data.success) {
         setStatus("success");
-        setResult(data.movie);
+        setResult(
+          data.movie || {
+            title,
+            jobId: data.job?.jobId,
+            modelName: data.job?.modelName,
+            status: data.job?.status || "queued",
+          }
+        );
       } else {
         setStatus("error");
         setError(data.error || "Failed to generate content");
@@ -121,24 +130,29 @@ export default function ManualCreationPanel() {
             >
               <div className="flex items-center justify-between">
                 <h3 className="text-xs font-black text-green-400 flex items-center gap-2 uppercase tracking-widest">
-                  <RiCheckDoubleLine size={18} /> Generation Complete
+                  <RiCheckDoubleLine size={18} />{" "}
+                  {result.slug ? "Draft Saved (Pending Approval)" : "Queued in Inngest"}
                 </h3>
-                <motion.a 
-                  whileHover={{ scale: 1.05 }}
-                  href={`/movies/${result.slug}`} 
-                  target="_blank"
-                  className="text-[9px] font-black text-white bg-green-500/20 hover:bg-green-500 px-4 py-2 rounded-xl transition-all border border-green-500/20 uppercase tracking-widest flex items-center gap-2"
-                >
-                  View Movie <RiExternalLinkLine size={14} />
-                </motion.a>
+                {result.slug && (
+                  <motion.a 
+                    whileHover={{ scale: 1.05 }}
+                    href={`/movies/${result.slug}`} 
+                    target="_blank"
+                    className="text-[9px] font-black text-white bg-green-500/20 hover:bg-green-500 px-4 py-2 rounded-xl transition-all border border-green-500/20 uppercase tracking-widest flex items-center gap-2"
+                  >
+                    Preview Draft <RiExternalLinkLine size={14} />
+                  </motion.a>
+                )}
               </div>
               <div className="p-4 bg-black/40 rounded-2xl border border-white/5">
-                <p className="text-[10px] text-gray-600 font-black uppercase tracking-widest mb-1">Generated Movie</p>
+                <p className="text-[10px] text-gray-600 font-black uppercase tracking-widest mb-1">
+                  {result.jobId ? `Job ID: ${result.jobId}` : "Generated Draft"}
+                </p>
                 <p className="text-sm text-white font-black uppercase tracking-tight">{result.title}</p>
               </div>
               <div className="grid grid-cols-2 gap-3">
-                <MetricBox label="SEO Score" value="98/100" color="text-green-500" />
-                <MetricBox label="Links Status" value="Added" color="text-cyan-400" />
+                <MetricBox label="Model" value={result.modelName || "gemini"} color="text-green-500" />
+                <MetricBox label="Status" value={result.status || "pending_approval"} color="text-cyan-400" />
               </div>
             </motion.div>
           )}

@@ -6,7 +6,8 @@ import { FiServer, FiDatabase, FiCloud, FiClock, FiActivity, FiSearch, FiZap } f
 
 interface HealthStatus {
   mongodb: string;
-  redis: string;
+  inngest?: string;
+  gemini?: string;
   tmdb: string;
   latency?: Record<string, string>;
 }
@@ -89,11 +90,11 @@ export default function SystemHealth() {
         
         <MetricCard 
           icon={<FiCloud />}
-          label="Redis Stream"
-          value={health.redis}
-          status="CACHED"
+          label="Inngest & Gemini"
+          value={health.gemini || health.inngest || "checking"}
+          status={health.inngest === "configured" ? "READY" : "DEV"}
           color="blue"
-          latency={health.latency?.redis}
+          latency={health.latency?.mongodb}
         />
 
         <MetricCard 

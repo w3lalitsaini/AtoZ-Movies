@@ -1,5 +1,6 @@
 import { logAgentActivity } from "../logger";
-import { getGroqCompletion } from "../groq";
+import { generateAIText } from "../provider";
+import { isGeminiConfigured } from "../gemini";
 
 export interface SEOParams {
   title: string;
@@ -18,45 +19,43 @@ export async function optimizeForSEO(params: SEOParams) {
       thought: `Analyzing keyword density and meta-description appeal for "${params.title}".`,
       alternatives: ["Basic keywords", "Deep LSI optimization", "CTR-focused titles"],
       decision: "Deep LSI optimization",
-      confidence: 0.89
-    }
+      confidence: 0.89,
+    },
   });
 
-  const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
-
-  if (!GEMINI_API_KEY) {
+  if (!isGeminiConfigured() && !process.env.GROQ_API_KEY?.trim()) {
     return {
-      optimizedTitle: `${params.title} - Watch Online & Details (2026)`,
-      optimizedMeta: `Watch ${params.title} now. ${params.description.slice(0, 150)}...`,
-      seoScore: 85
+      title: `${params.title} — Reviews, Cast & Streaming Guide`,
+      metaDescription: params.description.slice(0, 160),
+      seoScore: 70,
     };
   }
 
   try {
-    const prompt = `You are a world-class SEO strategist. 
-    Optimize the following for search engines:
-    Title: ${params.title}
-    Description: ${params.description}
-    Keywords: ${params.keywords.join(", ")}
-    
-    Return ONLY a JSON object:
-    {
-      "title": "Optimized SEO Title",
-      "metaDescription": "Optimized Meta Description (max 160 chars)",
-      "slug": "optimized-slug",
-      "seoScore": 95
-    }`;
+    const prompt = `You are a world-class SEO strategist.
+Optimize the following for search engines:
+Title: ${params.title}
+Description: ${params.description}
+Keywords: ${params.keywords.join(", ")}
 
-    const systemPrompt = "You are a world-class SEO strategist. Return only valid JSON.";
-    const completion = await getGroqCompletion(prompt, systemPrompt);
-    const cleanJson = completion.replace(/```json|```/g, "").trim();
+Return ONLY a JSON object:
+{
+  "title": "Optimized SEO Title",
+  "metaDescription": "Optimized Meta Description (max 160 chars)",
+  "slug": "optimized-slug",
+  "seoScore": 95
+}`;
+
+    const systemPrompt =
+      "You are a world-class SEO strategist. Return only valid JSON.";
+    const aiRes = await generateAIText(prompt, systemPrompt);
+    const cleanJson = aiRes.text.replace(/```json|```/g, "").trim();
     return JSON.parse(cleanJson);
-  } catch (error) {
-    console.error("SEO Optimization failed:", error);
+  } catch {
     return {
       title: params.title,
       metaDescription: params.description.slice(0, 160),
-      seoScore: 70
+      seoScore: 70,
     };
   }
 }
