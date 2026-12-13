@@ -1,44 +1,45 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import connectDB from "@/lib/db";
 import User from "@/models/User";
 import Review from "@/models/Review";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
+import { requireRole } from "@/lib/security/rbac";
 
-export async function GET(req: NextRequest) {
+export async function GET() {
+  const auth = await requireRole(["admin", "owner"]);
+  if (auth.error) return auth.error;
+
   try {
-    const session = await getServerSession(authOptions);
-    if (!session || session.user.role !== "admin") {
-      return NextResponse.json(
-        { success: false, error: "Unauthorized" },
-        { status: 401 },
-      );
-    }
-
     await connectDB();
 
-    // Fetch all users
-    const users = await User.find().sort("-createdAt").lean();
+    const [users, reviewCounts] = await Promise.all([
+      User.find()
+        .select("-password -tokenVersion")
+        .sort("-createdAt")
+        .limit(200)
+        .lean(),
+      Review.aggregate([
+        { $group: { _id: "$user", count: { $sum: 1 } } },
+      ]),
+    ]);
 
-    // For each user, count their reviews
-    const usersWithStats = await Promise.all(
-      users.map(async (user) => {
-        const reviewsCount = await Review.countDocuments({ user: user._id });
-        return {
-          ...user,
-          reviews: reviewsCount,
-          joinedAt: user.createdAt
-            ? new Date(user.createdAt).toISOString().split("T")[0]
-            : "N/A",
-        };
-      }),
-    );
+    const countMap = new Map<string, number>();
+    for (const row of reviewCounts) {
+      if (row._id) countMap.set(String(row._id), row.count);
+    }
+
+    const usersWithStats = users.map((user) => ({
+      ...user,
+      reviews: countMap.get(String(user._id)) ?? 0,
+      joinedAt: user.createdAt
+        ? new Date(user.createdAt).toISOString().split("T")[0]
+        : "N/A",
+    }));
 
     return NextResponse.json({ success: true, users: usersWithStats });
-  } catch (error) {
+  } catch {
     return NextResponse.json(
       { success: false, error: "Server error" },
-      { status: 500 },
+      { status: 500 }
     );
   }
 }

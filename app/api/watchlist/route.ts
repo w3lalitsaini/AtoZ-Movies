@@ -1,49 +1,64 @@
 import { NextRequest, NextResponse } from "next/server";
-import connectDB from "@/lib/db";
-import User from "@/models/User";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
+import { requireSession } from "@/lib/security/rbac";
+import {
+  CollectionError,
+  getUserCollections,
+  toggleUserCollectionItem,
+} from "@/services/user-collection.service";
 
-export async function GET(req: NextRequest) {
+export async function GET() {
+  const auth = await requireSession();
+  if (auth.error) return auth.error;
+
   try {
-    const session = await getServerSession(authOptions);
-    if (!session) return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
-
-    await connectDB();
-    const user = await User.findById(session.user.id)
-      .populate("watchlist", "title slug poster rating genres releaseYear quality")
-      .populate("favorites", "title slug poster rating genres releaseYear quality");
-
-    return NextResponse.json({ success: true, watchlist: user?.watchlist, favorites: user?.favorites });
-  } catch {
-    return NextResponse.json({ success: false, error: "Server error" }, { status: 500 });
+    const collections = await getUserCollections(auth.session.user.id);
+    return NextResponse.json({ success: true, ...collections });
+  } catch (error) {
+    if (error instanceof CollectionError) {
+      return NextResponse.json(
+        { success: false, error: error.message },
+        { status: error.status }
+      );
+    }
+    return NextResponse.json(
+      { success: false, error: "Server error" },
+      { status: 500 }
+    );
   }
 }
 
 export async function POST(req: NextRequest) {
+  const auth = await requireSession();
+  if (auth.error) return auth.error;
+
   try {
-    const session = await getServerSession(authOptions);
-    if (!session) return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
+    const body = await req.json().catch(() => null);
+    const movieId = typeof body?.movieId === "string" ? body.movieId : "";
+    const collectionType =
+      body?.type === "favorite" || body?.type === "favorites"
+        ? "favorites"
+        : "watchlist";
 
-    await connectDB();
-    const { movieId, type } = await req.json();
-    const field = type === "favorite" ? "favorites" : "watchlist";
+    const result = await toggleUserCollectionItem(
+      auth.session.user.id,
+      movieId,
+      collectionType
+    );
 
-    const user = await User.findById(session.user.id);
-    if (!user) return NextResponse.json({ success: false, error: "User not found" }, { status: 404 });
-
-    const list = user[field] as typeof user.watchlist;
-    const index = list.findIndex((id) => id.toString() === movieId);
-
-    if (index > -1) {
-      list.splice(index, 1);
-    } else {
-      list.push(movieId);
+    return NextResponse.json({
+      success: true,
+      ...result,
+    });
+  } catch (error) {
+    if (error instanceof CollectionError) {
+      return NextResponse.json(
+        { success: false, error: error.message },
+        { status: error.status }
+      );
     }
-
-    await user.save();
-    return NextResponse.json({ success: true, added: index === -1 });
-  } catch {
-    return NextResponse.json({ success: false, error: "Server error" }, { status: 500 });
+    return NextResponse.json(
+      { success: false, error: "Server error" },
+      { status: 500 }
+    );
   }
 }

@@ -4,6 +4,7 @@ import TrendingMovies from "@/components/home/TrendingMovies";
 import LatestUploads from "@/components/home/LatestUploads";
 import MovieCategories from "@/components/home/MovieCategories";
 import TopRated from "@/components/home/TopRated";
+import RecommendedSection from "@/components/home/RecommendedSection";
 import PopularGenres from "@/components/home/PopularGenres";
 import BlogSection from "@/components/home/BlogSection";
 import NewsletterSection from "@/components/home/NewsletterSection";
@@ -43,6 +44,8 @@ export default function HomePage() {
           <AdUnit />
         </div>
         <TopRated />
+
+        <RecommendedSection />
 
         <div className="my-10">
           <AdUnit format="rectangle" />

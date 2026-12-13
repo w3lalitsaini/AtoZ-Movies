@@ -1,7 +1,10 @@
 "use client";
+import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
+import { useSession } from "next-auth/react";
 import { FiStar, FiBookmark, FiHeart } from "react-icons/fi";
+import toast from "react-hot-toast";
 
 interface Movie {
   _id: string;
@@ -29,7 +32,54 @@ const qualityColors: Record<string, string> = {
 };
 
 export default function MovieCard({ movie, size = "md" }: MovieCardProps) {
+  const { data: session } = useSession();
+  const [inWatchlist, setInWatchlist] = useState(false);
+  const [isFavorite, setIsFavorite] = useState(false);
+  const [busy, setBusy] = useState(false);
   const posterHeight = size === "sm" ? "h-52" : size === "lg" ? "h-80" : "h-64";
+
+  const handleToggle = async (
+    e: React.MouseEvent,
+    type: "watchlist" | "favorites"
+  ) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!session) {
+      toast.error("Please sign in to save movies");
+      return;
+    }
+    if (busy) return;
+    setBusy(true);
+    try {
+      const endpoint =
+        type === "watchlist" ? "/api/users/watchlist" : "/api/users/favorites";
+      const res = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ movieId: movie._id }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        if (type === "watchlist") {
+          setInWatchlist(Boolean(data.added));
+          toast.success(
+            data.added ? "Added to watchlist" : "Removed from watchlist"
+          );
+        } else {
+          setIsFavorite(Boolean(data.added));
+          toast.success(
+            data.added ? "Added to favorites" : "Removed from favorites"
+          );
+        }
+      } else {
+        toast.error(data.error || "Could not update collection");
+      }
+    } catch {
+      toast.error("Something went wrong");
+    } finally {
+      setBusy(false);
+    }
+  };
 
   return (
     <Link href={`/movies/${movie.slug}`} className="block group movie-card">
@@ -46,7 +96,7 @@ export default function MovieCard({ movie, size = "md" }: MovieCardProps) {
             />
           ) : (
             <div className="absolute inset-0 flex items-center justify-center bg-linear-to-br from-[#1a1a1a] to-[#0a0a0a]">
-              <span className="text-[#333] font-display font-bold text-4xl">CV</span>
+              <span className="text-[#333] font-display font-bold text-4xl">AZ</span>
             </div>
           )}
 
@@ -69,15 +119,29 @@ export default function MovieCard({ movie, size = "md" }: MovieCardProps) {
           {/* Hover actions */}
           <div className="absolute bottom-0 left-0 right-0 flex justify-center gap-2 p-3 translate-y-full group-hover:translate-y-0 transition-transform duration-300">
             <button
-              onClick={(e) => { e.preventDefault(); e.stopPropagation(); }}
-              className="w-8 h-8 bg-[#111]/90 border border-[#333] rounded-full flex items-center justify-center text-[#ccc] hover:text-[#e50914] hover:border-[#e50914] transition-colors"
+              type="button"
+              onClick={(e) => handleToggle(e, "watchlist")}
+              disabled={busy}
+              aria-label="Toggle Watchlist"
+              className={`w-8 h-8 bg-[#111]/90 border rounded-full flex items-center justify-center transition-colors ${
+                inWatchlist
+                  ? "border-[#e50914] text-[#e50914]"
+                  : "border-[#333] text-[#ccc] hover:text-[#e50914] hover:border-[#e50914]"
+              }`}
               title="Add to Watchlist"
             >
               <FiBookmark size={13} />
             </button>
             <button
-              onClick={(e) => { e.preventDefault(); e.stopPropagation(); }}
-              className="w-8 h-8 bg-[#111]/90 border border-[#333] rounded-full flex items-center justify-center text-[#ccc] hover:text-[#e50914] hover:border-[#e50914] transition-colors"
+              type="button"
+              onClick={(e) => handleToggle(e, "favorites")}
+              disabled={busy}
+              aria-label="Toggle Favorites"
+              className={`w-8 h-8 bg-[#111]/90 border rounded-full flex items-center justify-center transition-colors ${
+                isFavorite
+                  ? "border-[#e50914] text-[#e50914]"
+                  : "border-[#333] text-[#ccc] hover:text-[#e50914] hover:border-[#e50914]"
+              }`}
               title="Add to Favorites"
             >
               <FiHeart size={13} />

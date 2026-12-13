@@ -1,55 +1,109 @@
 import { NextRequest, NextResponse } from "next/server";
+import mongoose from "mongoose";
+import { z } from "zod";
 import connectDB from "@/lib/db";
+import Blog from "@/models/Blog";
 import BlogComment from "@/models/BlogComment";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
+import { requireSession } from "@/lib/security/rbac";
+import { parsePaginationParams } from "@/schemas/common.schema";
+
+const createCommentSchema = z.object({
+  blogId: z
+    .string()
+    .refine((val) => mongoose.isValidObjectId(val), "Invalid blog ID"),
+  content: z
+    .string()
+    .trim()
+    .min(2, "Comment must be at least 2 characters")
+    .max(2000, "Comment is too long"),
+});
 
 export async function GET(req: NextRequest) {
   try {
     await connectDB();
     const { searchParams } = new URL(req.url);
     const blogId = searchParams.get("blogId");
-    const page = parseInt(searchParams.get("page") || "1");
-    const limit = parseInt(searchParams.get("limit") || "10");
+    const { page, limit, skip } = parsePaginationParams(searchParams, 10, 50);
 
-    const query = blogId ? { blog: blogId, isApproved: true } : { isApproved: true };
-    const skip = (page - 1) * limit;
+    if (blogId && !mongoose.isValidObjectId(blogId)) {
+      return NextResponse.json(
+        { success: false, error: "Invalid blog ID" },
+        { status: 400 }
+      );
+    }
 
-    const comments = await BlogComment.find(query)
-      .populate("user", "name avatar")
-      .sort("-createdAt")
-      .skip(skip)
-      .limit(limit);
+    const query = blogId
+      ? { blog: blogId, isApproved: true }
+      : { isApproved: true };
 
-    const total = await BlogComment.countDocuments(query);
-    return NextResponse.json({ success: true, comments, total });
-  } catch (error: any) {
-    return NextResponse.json({ success: false, error: "Server error" }, { status: 500 });
+    const [comments, total] = await Promise.all([
+      BlogComment.find(query)
+        .populate("user", "name avatar")
+        .sort("-createdAt")
+        .skip(skip)
+        .limit(limit)
+        .lean(),
+      BlogComment.countDocuments(query),
+    ]);
+
+    return NextResponse.json({ success: true, comments, total, page, limit });
+  } catch {
+    return NextResponse.json(
+      { success: false, error: "Server error" },
+      { status: 500 }
+    );
   }
 }
 
 export async function POST(req: NextRequest) {
+  const auth = await requireSession();
+  if (auth.error) return auth.error;
+
   try {
-    const session = await getServerSession(authOptions);
-    if (!session) return NextResponse.json({ success: false, error: "Login required" }, { status: 401 });
+    const raw = await req.json().catch(() => null);
+    const parsed = createCommentSchema.safeParse(raw);
+    if (!parsed.success) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: parsed.error.issues[0]?.message || "Invalid comment",
+        },
+        { status: 400 }
+      );
+    }
 
     await connectDB();
-    const body = await req.json();
-
-    if (!body.blogId || !body.content) {
-      return NextResponse.json({ success: false, error: "Missing fields" }, { status: 400 });
+    const blogExists = await Blog.exists({
+      _id: parsed.data.blogId,
+      status: "published",
+    });
+    if (!blogExists) {
+      return NextResponse.json(
+        { success: false, error: "Blog post not found" },
+        { status: 404 }
+      );
     }
 
     const comment = await BlogComment.create({
-      blog: body.blogId,
-      user: session.user.id,
-      content: body.content,
+      blog: parsed.data.blogId,
+      user: auth.session.user.id,
+      content: parsed.data.content,
+      isApproved: false,
     });
 
     const populated = await comment.populate("user", "name avatar");
-    return NextResponse.json({ success: true, comment: populated }, { status: 201 });
-  } catch (error: any) {
-    console.error("Comment error:", error);
-    return NextResponse.json({ success: false, error: "Server error" }, { status: 500 });
+    return NextResponse.json(
+      {
+        success: true,
+        comment: populated,
+        pendingModeration: true,
+      },
+      { status: 201 }
+    );
+  } catch {
+    return NextResponse.json(
+      { success: false, error: "Server error" },
+      { status: 500 }
+    );
   }
 }

@@ -1,34 +1,61 @@
 import { NextRequest } from "next/server";
 import { Redis } from "ioredis";
+import { requireRole } from "@/lib/security/rbac";
 
 export const dynamic = "force-dynamic";
 
-const redis = new Redis(process.env.REDIS_URL || "redis://localhost:6379");
-
 export async function GET(req: NextRequest) {
+  const auth = await requireRole(["admin", "owner"]);
+  if (auth.error) return auth.error;
+
+  if (!process.env.REDIS_URL) {
+    return new Response(
+      `data: ${JSON.stringify({ type: "unavailable", reason: "Redis not configured" })}\n\n`,
+      {
+        headers: {
+          "Content-Type": "text/event-stream",
+          "Cache-Control": "no-cache",
+        },
+      }
+    );
+  }
+
   const stream = new ReadableStream({
     async start(controller) {
       const encoder = new TextEncoder();
-      const sub = new Redis(process.env.REDIS_URL || "redis://localhost:6379");
+      const sub = new Redis(process.env.REDIS_URL as string);
 
       try {
-        controller.enqueue(encoder.encode(`data: ${JSON.stringify({ type: "connected" })}\n\n`));
+        controller.enqueue(
+          encoder.encode(`data: ${JSON.stringify({ type: "connected" })}\n\n`)
+        );
 
-        sub.subscribe("agent-logs");
+        await sub.subscribe("agent-logs");
         sub.on("message", (channel, message) => {
           if (channel === "agent-logs") {
-            try { controller.enqueue(encoder.encode(`data: ${message}\n\n`)); } catch (e) {}
+            try {
+              controller.enqueue(encoder.encode(`data: ${message}\n\n`));
+            } catch {
+              // Stream already closed
+            }
           }
         });
 
         req.signal.addEventListener("abort", () => {
           sub.quit();
-          try { controller.close(); } catch (e) {}
+          try {
+            controller.close();
+          } catch {
+            // Already closed
+          }
         });
-      } catch (err) {
-        console.error("SSE Error:", err);
+      } catch {
         sub.quit();
-        controller.error(err);
+        try {
+          controller.close();
+        } catch {
+          // Already closed
+        }
       }
     },
   });
@@ -37,7 +64,7 @@ export async function GET(req: NextRequest) {
     headers: {
       "Content-Type": "text/event-stream",
       "Cache-Control": "no-cache",
-      "Connection": "keep-alive",
+      Connection: "keep-alive",
     },
   });
 }

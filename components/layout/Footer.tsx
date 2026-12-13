@@ -8,7 +8,6 @@ import { usePathname } from "next/navigation";
 
 export default function Footer() {
   const pathname = usePathname();
-  if (pathname.startsWith("/admin")) return null;
   const [email, setEmail] = useState("");
 
   const [loading, setLoading] = useState(false);
@@ -41,6 +40,8 @@ export default function Footer() {
       setLoading(false);
     }
   };
+
+  if (pathname.startsWith("/admin")) return null;
 
   return (
     <footer className="bg-[#080808] border-t border-[#1a1a1a] mt-16">

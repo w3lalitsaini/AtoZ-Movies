@@ -1,34 +1,57 @@
 import { NextRequest, NextResponse } from "next/server";
 import connectDB from "@/lib/db";
 import Newsletter from "@/models/Newsletter";
+import { emailSchema } from "@/schemas/auth.schema";
+import {
+  checkRateLimit,
+  getClientIp,
+  rateLimitExceededResponse,
+} from "@/lib/security/rate-limit";
 
 export async function POST(req: NextRequest) {
   try {
-    const { email } = await req.json();
-    if (!email)
-      return NextResponse.json(
-        { success: false, error: "Email is required" },
-        { status: 400 },
-      );
+    const ip = getClientIp(req);
+    const limitResult = await checkRateLimit(ip, {
+      keyPrefix: "newsletter-ip",
+      limit: 10,
+      windowSeconds: 300,
+    });
+    if (!limitResult.allowed) {
+      return rateLimitExceededResponse(limitResult.retryAfterSeconds);
+    }
 
-    await connectDB();
-    const existing = await Newsletter.findOne({ email: email.toLowerCase() });
-    if (existing) {
+    const raw = await req.json().catch(() => null);
+    const parsed = emailSchema.safeParse(raw?.email);
+    if (!parsed.success) {
       return NextResponse.json(
-        { success: false, error: "Already subscribed" },
-        { status: 400 },
+        {
+          success: false,
+          error: parsed.error.issues[0]?.message || "Valid email is required",
+        },
+        { status: 400 }
       );
     }
 
-    await Newsletter.create({ email: email.toLowerCase() });
+    await connectDB();
+    const email = parsed.data;
+    const exists = await Newsletter.findOne({ email }).lean();
+
+    if (exists) {
+      return NextResponse.json(
+        { success: false, error: "Already subscribed!" },
+        { status: 400 }
+      );
+    }
+
+    await Newsletter.create({ email });
     return NextResponse.json(
-      { success: true, message: "Subscribed successfully" },
-      { status: 201 },
+      { success: true, message: "Subscribed successfully!" },
+      { status: 201 }
     );
-  } catch (error) {
+  } catch {
     return NextResponse.json(
       { success: false, error: "Server error" },
-      { status: 500 },
+      { status: 500 }
     );
   }
 }

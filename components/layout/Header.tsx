@@ -59,7 +59,6 @@ import { usePathname } from "next/navigation";
 
 export default function Header() {
   const pathname = usePathname();
-  if (pathname.startsWith("/admin")) return null;
   const [scrolled, setScrolled] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -100,6 +99,8 @@ export default function Header() {
       setSearchQuery("");
     }
   };
+
+  if (pathname.startsWith("/admin")) return null;
 
   return (
     <header

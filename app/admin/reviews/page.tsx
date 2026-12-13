@@ -37,11 +37,23 @@ export default function AdminReviewsPage() {
 
   const handleApprove = async (id: string, approve: boolean) => {
     try {
-      // await fetch(`/api/admin/reviews/${id}/approve`, { method: "PUT", body: JSON.stringify({ isApproved: approve }) })
-      setReviews((prev) =>
-        prev.map((r) => (r._id === id ? { ...r, isApproved: approve } : r)),
-      );
-      toast.success(approve ? "Review approved" : "Review hidden");
+      const res = await fetch("/api/admin/reviews", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          id,
+          decision: approve ? "approved" : "rejected",
+        }),
+      });
+      const d = await res.json();
+      if (d.success) {
+        setReviews((prev) =>
+          prev.map((r) => (r._id === id ? { ...r, isApproved: approve } : r)),
+        );
+        toast.success(approve ? "Review approved" : "Review rejected");
+      } else {
+        toast.error(d.error || "Action failed");
+      }
     } catch {
       toast.error("Action failed");
     }
@@ -49,10 +61,17 @@ export default function AdminReviewsPage() {
 
   const handleDelete = async (id: string) => {
     try {
-      // await fetch(`/api/admin/reviews/${id}`, { method: "DELETE" })
-      setReviews((prev) => prev.filter((r) => r._id !== id));
-      setDeleteModal(null);
-      toast.success("Review deleted");
+      const res = await fetch(`/api/admin/reviews?id=${id}`, {
+        method: "DELETE",
+      });
+      const d = await res.json();
+      if (d.success) {
+        setReviews((prev) => prev.filter((r) => r._id !== id));
+        setDeleteModal(null);
+        toast.success("Review deleted");
+      } else {
+        toast.error(d.error || "Delete failed");
+      }
     } catch {
       toast.error("Delete failed");
     }

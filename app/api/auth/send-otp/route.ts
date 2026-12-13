@@ -1,69 +1,64 @@
 import { NextRequest, NextResponse } from "next/server";
-import connectDB from "@/lib/db";
-import OTP from "@/models/OTP";
-import nodemailer from "nodemailer";
-import crypto from "crypto";
-import bcrypt from "bcryptjs";
+import { sendOtpSchema } from "@/schemas/auth.schema";
+import {
+  checkRateLimit,
+  getClientIp,
+  rateLimitExceededResponse,
+} from "@/lib/security/rate-limit";
+import { AuthServiceError, createAndSendOtp } from "@/services/auth.service";
 
 export async function POST(req: NextRequest) {
   try {
-    const { email } = await req.json();
-    if (!email)
+    const body = await req.json().catch(() => null);
+    const parsed = sendOtpSchema.safeParse(body);
+
+    if (!parsed.success) {
       return NextResponse.json(
-        { success: false, error: "Email is required" },
-        { status: 400 },
+        {
+          success: false,
+          error: parsed.error.issues[0]?.message || "Invalid email address",
+        },
+        { status: 400 }
       );
+    }
 
-    await connectDB();
+    const { email, purpose } = parsed.data;
+    const ip = getClientIp(req);
 
-    // Generate 6 digit OTP
-    const otp = crypto.randomInt(100000, 999999).toString();
-    const hashedOtp = await bcrypt.hash(otp, 10);
-
-    // Save to DB (expires in 5 minutes)
-    await OTP.findOneAndUpdate(
-      { email: email.toLowerCase() },
-      { otp: hashedOtp, expiresAt: new Date(Date.now() + 5 * 60 * 1000) },
-      { upsert: true, returnDocument: 'after' },
-    );
-
-    // Send Email
-    const transporter = nodemailer.createTransport({
-      service: "gmail",
-      auth: {
-        user: "sainilalit2751@gmail.com",
-        pass: "oebzdjbxufvszkoh",
-      },
+    const ipLimit = await checkRateLimit(ip, {
+      keyPrefix: "send-otp-ip",
+      limit: 10,
+      windowSeconds: 300,
     });
+    if (!ipLimit.allowed) {
+      return rateLimitExceededResponse(ipLimit.retryAfterSeconds);
+    }
 
-    const mailOptions = {
-      from: '"AtoZ Movies" <sainilalit2751@gmail.com>',
-      to: email,
-      subject: "Your Authentication Hotkey - AtoZ Movies",
-      html: `
-        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; background-color: #0a0a0a; color: #ffffff; padding: 20px; border-radius: 8px;">
-          <h2 style="color: #e50914; text-transform: uppercase; text-align: center;">AtoZ Movies Auth</h2>
-          <p style="color: #cccccc;">Hello,</p>
-          <p style="color: #cccccc;">Here is your secure authentication hotkey. It is valid for 5 minutes.</p>
-          <div style="background-color: #111111; border: 1px solid #333333; padding: 15px; text-align: center; font-size: 28px; font-weight: bold; letter-spacing: 8px; margin: 30px 0;">
-            ${otp}
-          </div>
-          <p style="color: #666666; font-size: 12px; text-align: center;">If you didn't request this code, please ignore this email.</p>
-        </div>
-      `,
-    };
+    const emailLimit = await checkRateLimit(email, {
+      keyPrefix: "send-otp-email",
+      limit: 3,
+      windowSeconds: 300,
+    });
+    if (!emailLimit.allowed) {
+      return rateLimitExceededResponse(emailLimit.retryAfterSeconds);
+    }
 
-    await transporter.sendMail(mailOptions);
+    await createAndSendOtp(email, purpose);
 
     return NextResponse.json({
       success: true,
-      message: "OTP sent successfully",
+      message: "Verification code sent to your email",
     });
   } catch (error) {
-    console.error("OTP Error:", error);
+    if (error instanceof AuthServiceError) {
+      return NextResponse.json(
+        { success: false, error: error.message },
+        { status: error.status }
+      );
+    }
     return NextResponse.json(
-      { success: false, error: "Failed to send OTP. Please try again." },
-      { status: 500 },
+      { success: false, error: "Failed to send verification code" },
+      { status: 500 }
     );
   }
 }

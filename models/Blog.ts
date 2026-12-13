@@ -13,6 +13,8 @@ export interface IBlog extends Document {
   views: number;
   metaTitle: string;
   metaDescription: string;
+  canonicalUrl?: string;
+  scheduledAt?: Date;
   aiMetadata?: {
     seoScore: number;
     engagementScore: number;
@@ -38,6 +40,8 @@ const BlogSchema = new Schema<IBlog>(
     views: { type: Number, default: 0 },
     metaTitle: { type: String, default: "" },
     metaDescription: { type: String, default: "" },
+    canonicalUrl: { type: String, default: "" },
+    scheduledAt: { type: Date },
     aiMetadata: {
       seoScore: { type: Number, default: 0 },
       engagementScore: { type: Number, default: 0 },
@@ -50,8 +54,10 @@ const BlogSchema = new Schema<IBlog>(
 );
 
 BlogSchema.index({ title: "text", content: "text" }, { language_override: "no_language" });
-BlogSchema.index({ slug: 1 });
 BlogSchema.index({ status: 1, createdAt: -1 });
+BlogSchema.index({ category: 1, status: 1 });
+BlogSchema.index({ tags: 1 });
+BlogSchema.index({ author: 1 });
 
 const Blog: Model<IBlog> =
   mongoose.models.Blog || mongoose.model<IBlog>("Blog", BlogSchema);

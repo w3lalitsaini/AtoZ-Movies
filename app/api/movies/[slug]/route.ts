@@ -1,67 +1,154 @@
 import { NextRequest, NextResponse } from "next/server";
+import { getServerSession } from "next-auth";
 import connectDB from "@/lib/db";
 import Movie from "@/models/Movie";
-import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
+import { hasRequiredRole, requireRole } from "@/lib/security/rbac";
+import { getClientIp } from "@/lib/security/rate-limit";
+import { isSafeExternalUrl } from "@/lib/security/url";
+import { movieUpdateSchema } from "@/schemas/movie.schema";
+import { recordAuditLog } from "@/services/audit.service";
 
-export async function GET(req: NextRequest, context: { params: Promise<{ slug: string }> }) {
+export async function GET(
+  _req: NextRequest,
+  context: { params: Promise<{ slug: string }> }
+) {
   try {
     const { slug } = await context.params;
     await connectDB();
-    
-    // Allow admins to see inactive movies
+
     const session = await getServerSession(authOptions);
-    const query = (session?.user?.role === "admin") ? { slug } : { slug, status: "active" };
-    
-    const movie = await Movie.findOne(query);
-    if (!movie) return NextResponse.json({ success: false, error: "Movie not found" }, { status: 404 });
-    
-    // Only increment views for public active movie views
-    if (movie.status === "active" && session?.user?.role !== "admin") {
-      await Movie.findByIdAndUpdate(movie._id, { $inc: { views: 1 } });
+    const isAdminOrMod = hasRequiredRole(session?.user?.role, [
+      "admin",
+      "owner",
+      "moderator",
+    ]);
+
+    const movieDoc = isAdminOrMod
+      ? await Movie.findOne({ slug }).select("-downloadLinks").lean()
+      : await Movie.findOneAndUpdate(
+          { slug, status: "active" },
+          { $inc: { views: 1 } },
+          { new: true }
+        )
+          .select("-downloadLinks")
+          .lean();
+
+    if (!movieDoc) {
+      return NextResponse.json(
+        { success: false, error: "Movie not found" },
+        { status: 404 }
+      );
     }
-    
+
+    const movie = {
+      ...movieDoc,
+      streamingLinks: (movieDoc.streamingLinks || []).filter(
+        (link) => link.isActive && isSafeExternalUrl(link.url)
+      ),
+    };
+
     return NextResponse.json({ success: true, movie });
-  } catch (error: any) {
-    console.error("GET Movie Error:", error);
-    return NextResponse.json({ success: false, error: error.message || "Server error" }, { status: 500 });
+  } catch {
+    return NextResponse.json(
+      { success: false, error: "Server error" },
+      { status: 500 }
+    );
   }
 }
 
-export async function PUT(req: NextRequest, context: { params: Promise<{ slug: string }> }) {
+export async function PUT(
+  req: NextRequest,
+  context: { params: Promise<{ slug: string }> }
+) {
+  const auth = await requireRole(["admin", "owner"]);
+  if (auth.error) return auth.error;
+
   try {
-    const session = await getServerSession(authOptions);
-    if (!session || session.user.role !== "admin") return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
-    
     const { slug } = await context.params;
+    const raw = await req.json().catch(() => null);
+    const parsed = movieUpdateSchema.safeParse(raw);
+
+    if (!parsed.success) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: parsed.error.issues[0]?.message || "Invalid movie update",
+        },
+        { status: 400 }
+      );
+    }
+
     await connectDB();
-    const body = await req.json();
-    
-    // Remove _id and __v if they exist to prevent Mongoose errors
-    // eslint-disable-next-line no-unused-vars
-    const { _id, __v, ...updateData } = body;
-    
-    const movie = await Movie.findOneAndUpdate({ slug }, updateData, { returnDocument: "after" });
-    if (!movie) return NextResponse.json({ success: false, error: "Not found" }, { status: 404 });
-    
+
+    const movie = await Movie.findOneAndUpdate(
+      { slug },
+      { $set: parsed.data },
+      { returnDocument: "after" }
+    );
+
+    if (!movie) {
+      return NextResponse.json(
+        { success: false, error: "Movie not found" },
+        { status: 404 }
+      );
+    }
+
+    await recordAuditLog({
+      actorId: auth.session.user.id,
+      actorEmail: auth.session.user.email,
+      actorRole: auth.session.user.role,
+      action: "movie.update",
+      targetType: "Movie",
+      targetId: movie._id.toString(),
+      metadata: { slug: movie.slug },
+      ip: getClientIp(req),
+    });
+
     return NextResponse.json({ success: true, movie });
-  } catch (error: any) {
-    console.error("PUT Movie Error:", error);
-    return NextResponse.json({ success: false, error: error.message || "Server error" }, { status: 500 });
+  } catch {
+    return NextResponse.json(
+      { success: false, error: "Failed to update movie" },
+      { status: 500 }
+    );
   }
 }
 
-export async function DELETE(req: NextRequest, context: { params: Promise<{ slug: string }> }) {
+export async function DELETE(
+  req: NextRequest,
+  context: { params: Promise<{ slug: string }> }
+) {
+  const auth = await requireRole(["admin", "owner"]);
+  if (auth.error) return auth.error;
+
   try {
-    const session = await getServerSession(authOptions);
-    if (!session || session.user.role !== "admin") return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
-    
     const { slug } = await context.params;
     await connectDB();
-    await Movie.findOneAndDelete({ slug });
+
+    const deleted = await Movie.findOneAndDelete({ slug });
+    if (!deleted) {
+      return NextResponse.json(
+        { success: false, error: "Movie not found" },
+        { status: 404 }
+      );
+    }
+
+    await recordAuditLog({
+      actorId: auth.session.user.id,
+      actorEmail: auth.session.user.email,
+      actorRole: auth.session.user.role,
+      action: "movie.delete",
+      targetType: "Movie",
+      targetId: deleted._id.toString(),
+      metadata: { title: deleted.title, slug: deleted.slug },
+      ip: getClientIp(req),
+    });
+
     return NextResponse.json({ success: true, message: "Movie deleted" });
-  } catch (error: any) {
-    console.error("DELETE Movie Error:", error);
-    return NextResponse.json({ success: false, error: error.message || "Server error" }, { status: 500 });
+  } catch {
+    return NextResponse.json(
+      { success: false, error: "Failed to delete movie" },
+      { status: 500 }
+    );
   }
 }

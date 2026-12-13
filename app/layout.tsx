@@ -4,27 +4,37 @@ import { Providers } from "@/components/Providers";
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
 import { Toaster } from "react-hot-toast";
+import { buildWebsiteJsonLd, getSiteUrl } from "@/lib/seo";
+
+const siteUrl = getSiteUrl();
+const gaId = process.env.NEXT_PUBLIC_GA_ID;
+const adsenseClient = process.env.NEXT_PUBLIC_ADSENSE_CLIENT;
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.SITE_URL || "http://localhost:3000"),
+  metadataBase: new URL(siteUrl),
   title: {
     default: "AtoZ Movies – Movies, Web Series & Reviews",
     template: "%s | AtoZ Movies",
   },
   description:
-    "AtoZ Movies is the ultimate destination for Bollywood, Hollywood, South Hindi Dubbed movies and web series. Reviews, ratings, trailers and more.",
+    "AtoZ Movies is your destination for Bollywood, Hollywood, South Hindi Dubbed movies and web series. Reviews, ratings, official trailers and streaming availability.",
   keywords: [
     "movies",
     "bollywood",
     "hollywood",
     "web series",
     "reviews",
-    "hindi dubbed",
+    "official trailers",
+    "streaming",
   ],
+  alternates: {
+    canonical: siteUrl,
+  },
   openGraph: {
     type: "website",
     siteName: "AtoZ Movies",
     locale: "en_US",
+    url: siteUrl,
   },
   twitter: { card: "summary_large_image" },
   robots: { index: true, follow: true },
@@ -40,6 +50,8 @@ export default function RootLayout({
 }: {
   children: React.ReactNode;
 }) {
+  const websiteJsonLd = buildWebsiteJsonLd();
+
   return (
     <html lang="en">
       <head>
@@ -54,28 +66,37 @@ export default function RootLayout({
           rel="stylesheet"
         />
 
-        {/* Google Tag (gtag.js) */}
-        <script
-          async
-          src={`https://www.googletagmanager.com/gtag/js?id=${process.env.NEXT_PUBLIC_GA_ID || 'G-KQKT2E0W2C'}`}
-        ></script>
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `
-              window.dataLayer = window.dataLayer || [];
-              function gtag(){dataLayer.push(arguments);}
-              gtag('js', new Date());
-              gtag('config', '${process.env.NEXT_PUBLIC_GA_ID || 'G-KQKT2E0W2C'}');
-            `,
-          }}
-        />
+        {gaId ? (
+          <>
+            <script
+              async
+              src={`https://www.googletagmanager.com/gtag/js?id=${gaId}`}
+            />
+            <script
+              dangerouslySetInnerHTML={{
+                __html: `
+                  window.dataLayer = window.dataLayer || [];
+                  function gtag(){dataLayer.push(arguments);}
+                  gtag('js', new Date());
+                  gtag('config', '${gaId}');
+                `,
+              }}
+            />
+          </>
+        ) : null}
 
-        {/* Google AdSense Auto Ads */}
+        {adsenseClient ? (
+          <script
+            async
+            src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${adsenseClient}`}
+            crossOrigin="anonymous"
+          />
+        ) : null}
+
         <script
-          async
-          src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${process.env.NEXT_PUBLIC_ADSENSE_CLIENT || 'ca-pub-2610891548777436'}`}
-          crossOrigin="anonymous"
-        ></script>
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteJsonLd) }}
+        />
       </head>
       <body className="bg-[#f4f4f5] dark:bg-[#0a0a0a] text-[#111] dark:text-white antialiased transition-colors duration-200">
         <Providers>

@@ -43,4 +43,8 @@ const AgentLogSchema = new Schema<IAgentLog>(
   { timestamps: true }
 );
 
+AgentLogSchema.index({ createdAt: -1 });
+AgentLogSchema.index({ status: 1, createdAt: -1 });
+AgentLogSchema.index({ "metadata.agent": 1, createdAt: -1 });
+
 export default mongoose.models.AgentLog || mongoose.model<IAgentLog>("AgentLog", AgentLogSchema);

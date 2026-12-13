@@ -15,87 +15,39 @@ import Link from "next/link";
 
 interface Stats {
   movies: number;
+  series?: number;
   users: number;
+  verifiedUsers?: number;
   reviews: number;
+  pendingReviews?: number;
   blogs: number;
+  publishedBlogs?: number;
 }
 
-const DEMO_STATS: Stats = {
-  movies: 1247,
-  users: 8432,
-  reviews: 24891,
-  blogs: 156,
-};
+interface RecentMovieItem {
+  title: string;
+  category: string;
+  date: string;
+  views: number;
+  rating: number;
+}
 
-const RECENT_MOVIES = [
-  {
-    title: "Animal",
-    category: "Bollywood",
-    date: "2024-01-15",
-    views: 12400,
-    rating: 7.9,
-  },
-  {
-    title: "Dunki",
-    category: "Bollywood",
-    date: "2024-01-14",
-    views: 9800,
-    rating: 7.2,
-  },
-  {
-    title: "Salaar",
-    category: "South Hindi",
-    date: "2024-01-13",
-    views: 15600,
-    rating: 7.8,
-  },
-  {
-    title: "Fighter",
-    category: "Bollywood",
-    date: "2024-01-12",
-    views: 7200,
-    rating: 7.3,
-  },
-  {
-    title: "Aquaman 2",
-    category: "Hollywood",
-    date: "2024-01-11",
-    views: 8900,
-    rating: 6.5,
-  },
-];
-
-const RECENT_USERS = [
-  {
-    name: "Arjun Sharma",
-    email: "arjun@gmail.com",
-    joined: "2024-01-15",
-    reviews: 12,
-  },
-  {
-    name: "Priya Patel",
-    email: "priya@gmail.com",
-    joined: "2024-01-14",
-    reviews: 8,
-  },
-  {
-    name: "Rohit Kumar",
-    email: "rohit@gmail.com",
-    joined: "2024-01-13",
-    reviews: 24,
-  },
-  {
-    name: "Sneha Singh",
-    email: "sneha@gmail.com",
-    joined: "2024-01-12",
-    reviews: 5,
-  },
-];
+interface RecentUserItem {
+  name: string;
+  email: string;
+  joined: string;
+  reviews: number;
+}
 
 export default function AdminDashboard() {
-  const [stats, setStats] = useState<Stats>(DEMO_STATS);
-  const [recentMovies, setRecentMovies] = useState(RECENT_MOVIES);
-  const [recentUsers, setRecentUsers] = useState(RECENT_USERS);
+  const [stats, setStats] = useState<Stats>({
+    movies: 0,
+    users: 0,
+    reviews: 0,
+    blogs: 0,
+  });
+  const [recentMovies, setRecentMovies] = useState<RecentMovieItem[]>([]);
+  const [recentUsers, setRecentUsers] = useState<RecentUserItem[]>([]);
 
   useEffect(() => {
     fetch("/api/admin/dashboard")

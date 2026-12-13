@@ -1,6 +1,7 @@
 /**
  * Publisher Agent
- * Role: Clean data, handle images (Cloudinary), and save to MongoDB.
+ * Saves AI-generated drafts to MongoDB with humanApproved: false and status: "inactive"
+ * so no AI-generated content becomes public without explicit human editorial approval.
  */
 
 import { logAgentActivity } from "../logger";
@@ -10,8 +11,22 @@ import connectDB from "@/lib/db";
 export interface PublicationParams {
   title: string;
   content: string;
-  metadata: any;
-  seo: any;
+  metadata: {
+    voteAverage?: number;
+    vote_average?: number;
+    releaseDate?: string;
+    release_date?: string;
+    posterPath?: string | null;
+    poster_path?: string | null;
+    genres?: string[];
+    trendScore?: number;
+    lastAgentAction?: string;
+  };
+  seo: {
+    title?: string;
+    description?: string;
+    metaDescription?: string;
+  };
   type: "movie" | "blog";
 }
 
@@ -19,33 +34,65 @@ export async function publishContent(params: PublicationParams) {
   await logAgentActivity({
     agent: "publisher",
     level: "thinking",
-    action: "db_publication",
-    details: `Preparing final database entry for: ${params.title}`,
+    action: "db_draft_save",
+    details: `Saving AI draft for human review: ${params.title}`,
     reasoning: {
-      thought: "Verifying data integrity and slug uniqueness before final save.",
-      alternatives: ["Upsert", "New entry", "Soft delete old"],
-      decision: "Upsert (Overwrite if exists)",
-      confidence: 1.0
-    }
+      thought: "AI content must remain a draft until approved by an administrator.",
+      alternatives: ["Save as inactive draft", "Auto-publish (disallowed)"],
+      decision: "Save as inactive draft pending human approval",
+      confidence: 1.0,
+    },
   });
 
   await connectDB();
 
-  // Create slug from title
-  const slug = params.title.toLowerCase().replace(/ /g, "-").replace(/[^\w-]+/g, "");
+  const slug = params.title
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/(^-|-$)/g, "");
+
+  const rawPoster =
+    params.metadata.posterPath || params.metadata.poster_path || "";
+  const poster =
+    rawPoster && rawPoster.startsWith("http")
+      ? rawPoster
+      : rawPoster
+      ? `https://image.tmdb.org/t/p/w500${rawPoster}`
+      : "https://placehold.co/500x750/111/fff?text=Draft";
+
+  const releaseDateStr =
+    params.metadata.releaseDate || params.metadata.release_date || "";
+  const parsedYear = releaseDateStr
+    ? Number.parseInt(releaseDateStr.slice(0, 4), 10)
+    : new Date().getFullYear();
+  const releaseYear =
+    Number.isFinite(parsedYear) && parsedYear >= 1900
+      ? parsedYear
+      : new Date().getFullYear();
+
+  const imdbRating =
+    params.metadata.voteAverage ?? params.metadata.vote_average ?? 0;
 
   const movieEntry = await Movie.findOneAndUpdate(
     { slug },
     {
-      title: params.title,
-      description: params.content,
-      slug,
-      metaTitle: params.seo.title,
-      metaDescription: params.seo.description,
-      rating: params.metadata.vote_average || 0,
-      releaseDate: params.metadata.release_date,
-      posterUrl: `https://image.tmdb.org/t/p/w500${params.metadata.poster_path}`,
-      updatedAt: new Date(),
+      $setOnInsert: {
+        slug,
+        category: "hollywood",
+        status: "inactive",
+        humanApproved: false,
+      },
+      $set: {
+        title: params.title,
+        description: params.content,
+        poster,
+        releaseYear,
+        imdbRating,
+        genres: params.metadata.genres || [],
+        metaTitle: params.seo.title || params.title,
+        metaDescription:
+          params.seo.metaDescription || params.seo.description || "",
+      },
     },
     { upsert: true, new: true }
   );
@@ -53,9 +100,9 @@ export async function publishContent(params: PublicationParams) {
   await logAgentActivity({
     agent: "publisher",
     level: "success",
-    action: "published",
-    details: `Content successfully live at /movies/${slug}`,
-    metadata: { id: movieEntry._id, slug }
+    action: "draft_saved",
+    details: `Draft saved for /movies/${slug} (awaiting human approval)`,
+    metadata: { id: movieEntry._id, slug },
   });
 
   return movieEntry;

@@ -36,12 +36,20 @@ export default function AdminUsersPage() {
 
   const handleBan = async (userId: string, ban: boolean) => {
     try {
-      // In a real app, you'd make an API call here:
-      // await fetch(`/api/admin/users/${userId}/ban`, { method: "PUT", body: JSON.stringify({ isBanned: ban }) })
-      setUsers((prev) =>
-        prev.map((u) => (u._id === userId ? { ...u, isBanned: ban } : u)),
-      );
-      toast.success(ban ? "User banned" : "User unbanned");
+      const res = await fetch(`/api/admin/users/${userId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ isBanned: ban }),
+      });
+      const d = await res.json();
+      if (d.success) {
+        setUsers((prev) =>
+          prev.map((u) => (u._id === userId ? { ...u, isBanned: ban } : u)),
+        );
+        toast.success(ban ? "User banned" : "User unbanned");
+      } else {
+        toast.error(d.error || "Action failed");
+      }
     } catch {
       toast.error("Action failed");
     }
@@ -49,11 +57,15 @@ export default function AdminUsersPage() {
 
   const handleDelete = async (id: string) => {
     try {
-      // In a real app, you'd make an API call here:
-      // await fetch(`/api/admin/users/${id}`, { method: "DELETE" })
-      setUsers((prev) => prev.filter((u) => u._id !== id));
-      setDeleteModal(null);
-      toast.success("User deleted");
+      const res = await fetch(`/api/admin/users/${id}`, { method: "DELETE" });
+      const d = await res.json();
+      if (d.success) {
+        setUsers((prev) => prev.filter((u) => u._id !== id));
+        setDeleteModal(null);
+        toast.success("User deleted");
+      } else {
+        toast.error(d.error || "Delete failed");
+      }
     } catch {
       toast.error("Action failed");
     }

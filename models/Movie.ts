@@ -19,6 +19,17 @@ export interface IMovie extends Document {
   cast: { name: string; character: string; photo: string }[];
   director: string;
   downloadLinks: { quality: string; size: string; url: string }[];
+  streamingLinks?: {
+    provider: string;
+    url: string;
+    territory: string;
+    availabilityType: "subscription" | "rent" | "buy" | "free" | "ads";
+    verifiedAt?: Date;
+    rightsNotes?: string;
+    isActive: boolean;
+  }[];
+  mediaType?: "movie" | "series";
+  isUpcoming?: boolean;
   isTrending: boolean;
   isFeatured: boolean;
   isTopRated: boolean;
@@ -75,6 +86,23 @@ const MovieSchema = new Schema<IMovie>(
         url: { type: String },
       },
     ],
+    streamingLinks: [
+      {
+        provider: { type: String, required: true, trim: true },
+        url: { type: String, required: true, trim: true },
+        territory: { type: String, default: "IN", trim: true },
+        availabilityType: {
+          type: String,
+          enum: ["subscription", "rent", "buy", "free", "ads"],
+          default: "subscription",
+        },
+        verifiedAt: { type: Date },
+        rightsNotes: { type: String, default: "" },
+        isActive: { type: Boolean, default: true },
+      },
+    ],
+    mediaType: { type: String, enum: ["movie", "series"], default: "movie" },
+    isUpcoming: { type: Boolean, default: false },
     isTrending: { type: Boolean, default: false },
     isFeatured: { type: Boolean, default: false },
     isTopRated: { type: Boolean, default: false },
@@ -100,6 +128,12 @@ MovieSchema.index({ category: 1 });
 MovieSchema.index({ genres: 1 });
 MovieSchema.index({ isTrending: 1 });
 MovieSchema.index({ isFeatured: 1 });
+MovieSchema.index({ isTopRated: 1 });
+MovieSchema.index({ status: 1, createdAt: -1 });
+MovieSchema.index({ status: 1, isTrending: 1, createdAt: -1 });
+MovieSchema.index({ status: 1, isFeatured: 1 });
+MovieSchema.index({ releaseYear: -1 });
+MovieSchema.index({ language: 1 });
 MovieSchema.index({ createdAt: -1 });
 
 const Movie: Model<IMovie> =

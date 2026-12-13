@@ -19,6 +19,7 @@ import StarRating from "@/components/ui/StarRating";
 import toast from "react-hot-toast";
 import AdUnit from "@/components/ui/AdUnit";
 import DelayedDownload from "@/components/movies/DelayedDownload";
+import { isSafeTrailerUrl } from "@/lib/security/url";
 
 // Demo data removed.
 
@@ -47,6 +48,11 @@ export default function MovieDetailsPage() {
             setIsFavorited(d.user.favorites.includes(movie._id));
           }
         });
+      fetch("/api/users/history", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ movieId: movie._id }),
+      }).catch(() => {});
     }
   }, [session, movie?._id]);
 
@@ -62,12 +68,12 @@ export default function MovieDetailsPage() {
             .then((r) => r.json())
             .then((rd) => setReviews(rd.success ? rd.reviews : []));
 
-          // Fetch related movies
-          fetch(`/api/movies?category=${d.movie.category}&limit=6`)
+          // Fetch similar movies via recommendation engine
+          fetch(`/api/recommendations?movieId=${d.movie._id}&limit=6`)
             .then((r) => r.json())
             .then((rel) =>
               setRelatedMovies(
-                rel.success
+                rel.success && Array.isArray(rel.movies)
                   ? rel.movies.filter((m: any) => m._id !== d.movie._id)
                   : [],
               ),
@@ -99,9 +105,14 @@ export default function MovieDetailsPage() {
       });
       const data = await res.json();
       if (data.success) {
-        toast.success("Review submitted!");
-        setReviews((prev) => [data.review, ...prev]);
-        setReviews((prev) => [data.review, ...prev]);
+        toast.success(
+          data.pendingModeration
+            ? "Review submitted and awaiting moderation!"
+            : "Review submitted!"
+        );
+        if (!data.pendingModeration) {
+          setReviews((prev) => [data.review, ...prev]);
+        }
         setReviewData({ rating: 0, title: "", content: "" });
       } else {
         toast.error(data.error || "Failed to submit review");
@@ -425,9 +436,10 @@ export default function MovieDetailsPage() {
                 Official Trailer
               </h2>
               <div className="aspect-video bg-gray-100 dark:bg-[#111] rounded-sm overflow-hidden border border-gray-200 dark:border-[#222]">
-                {movie.trailerUrl ? (
+                {isSafeTrailerUrl(movie.trailerUrl) ? (
                   <iframe
                     src={movie.trailerUrl}
+                    title={`${movie.title} Official Trailer`}
                     allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                     allowFullScreen
                     className="w-full h-full"
@@ -442,13 +454,13 @@ export default function MovieDetailsPage() {
 
             <AdUnit format="rectangle" />
 
-            {/* Download */}
+            {/* Official Streaming Availability */}
             <div id="download-section">
               <h2 className="font-display font-bold text-lg uppercase tracking-widest text-[#111] dark:text-white mb-5 flex items-center gap-2">
                 <span className="w-1 h-5 bg-[#e50914] inline-block rounded-sm" />{" "}
-                Download Links
+                Where to Watch
               </h2>
-              <DelayedDownload links={movie.downloadLinks || []} />
+              <DelayedDownload links={movie.streamingLinks || []} />
             </div>
 
             <AdUnit />
