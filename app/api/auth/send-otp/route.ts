@@ -56,6 +56,10 @@ export async function POST(req: NextRequest) {
         { status: error.status }
       );
     }
+    console.error("[send-otp] Unexpected error:", {
+      name: error instanceof Error ? error.name : "UnknownError",
+      message: error instanceof Error ? error.message : String(error),
+    });
     return NextResponse.json(
       { success: false, error: "Failed to send verification code" },
       { status: 500 }
