@@ -19,15 +19,26 @@ export class AuthServiceError extends Error {
 }
 
 export async function createAndSendOtp(email: string, purpose: OtpPurpose = "register") {
+  const brevoApiKey = process.env.BREVO_API_KEY?.trim();
   const smtpUser = process.env.SMTP_USER || process.env.EMAIL_USER;
   const smtpPass = process.env.SMTP_PASS || process.env.EMAIL_PASS;
   const smtpHost = process.env.SMTP_HOST || "smtp.gmail.com";
   const smtpPort = Number(process.env.SMTP_PORT || 587);
-  const smtpFrom = process.env.SMTP_FROM || smtpUser;
+  const smtpFrom =
+    process.env.BREVO_SENDER_EMAIL?.trim() ||
+    process.env.SMTP_FROM?.trim() ||
+    smtpUser;
 
-  if (!smtpUser || !smtpPass) {
+  if (!brevoApiKey && (!smtpUser || !smtpPass)) {
     throw new AuthServiceError(
       "Email service is not configured. Please contact support.",
+      503
+    );
+  }
+
+  if (brevoApiKey && !smtpFrom) {
+    throw new AuthServiceError(
+      "Email sender address is not configured. Please contact support.",
       503
     );
   }
@@ -44,6 +55,46 @@ export async function createAndSendOtp(email: string, purpose: OtpPurpose = "reg
     { upsert: true, new: true }
   );
 
+  const subject = "Your AtoZ Movies Verification Code";
+  const htmlContent = `
+      <div style="font-family: Arial, sans-serif; max-width: 500px; margin: 0 auto; padding: 30px; background: #0f0f17; color: #fff; border-radius: 12px;">
+        <h1 style="color: #e50914; margin: 0 0 16px;">AtoZ Movies</h1>
+        <p style="color: #d1d5db;">Your one-time verification code is:</p>
+        <div style="background: #1f1f2e; padding: 20px; border-radius: 8px; text-align: center; margin: 20px 0;">
+          <span style="font-size: 32px; font-weight: bold; letter-spacing: 8px; color: #e50914;">${otp}</span>
+        </div>
+        <p style="color: #9ca3af; font-size: 13px;">This code expires in 5 minutes. Never share it with anyone.</p>
+      </div>
+    `;
+
+  if (brevoApiKey) {
+    const res = await fetch("https://api.brevo.com/v3/smtp/email", {
+      method: "POST",
+      headers: {
+        accept: "application/json",
+        "api-key": brevoApiKey,
+        "content-type": "application/json",
+      },
+      body: JSON.stringify({
+        sender: { name: "AtoZ Movies", email: smtpFrom },
+        to: [{ email }],
+        subject,
+        htmlContent,
+      }),
+      signal: AbortSignal.timeout(10000),
+    });
+
+    if (!res.ok) {
+      const errBody = await res.json().catch(() => ({}));
+      const errMsg =
+        typeof errBody?.message === "string"
+          ? errBody.message
+          : `HTTP ${res.status}`;
+      throw new Error(`Brevo API error (${res.status}): ${errMsg}`);
+    }
+    return;
+  }
+
   const transporter = nodemailer.createTransport({
     host: smtpHost,
     port: smtpPort,
@@ -54,17 +105,8 @@ export async function createAndSendOtp(email: string, purpose: OtpPurpose = "reg
   await transporter.sendMail({
     from: `"AtoZ Movies" <${smtpFrom}>`,
     to: email,
-    subject: "Your AtoZ Movies Verification Code",
-    html: `
-      <div style="font-family: Arial, sans-serif; max-width: 500px; margin: 0 auto; padding: 30px; background: #0f0f17; color: #fff; border-radius: 12px;">
-        <h1 style="color: #e50914; margin: 0 0 16px;">AtoZ Movies</h1>
-        <p style="color: #d1d5db;">Your one-time verification code is:</p>
-        <div style="background: #1f1f2e; padding: 20px; border-radius: 8px; text-align: center; margin: 20px 0;">
-          <span style="font-size: 32px; font-weight: bold; letter-spacing: 8px; color: #e50914;">${otp}</span>
-        </div>
-        <p style="color: #9ca3af; font-size: 13px;">This code expires in 5 minutes. Never share it with anyone.</p>
-      </div>
-    `,
+    subject,
+    html: htmlContent,
   });
 }
 

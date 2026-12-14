@@ -7,6 +7,7 @@ const mockUserCreate = vi.fn();
 const mockOtpFindOne = vi.fn();
 const mockOtpDeleteOne = vi.fn();
 const mockOtpUpdateOne = vi.fn();
+const mockOtpFindOneAndUpdate = vi.fn();
 
 vi.mock("@/lib/db", () => ({
   default: vi.fn().mockResolvedValue(undefined),
@@ -24,10 +25,12 @@ vi.mock("@/models/OTP", () => ({
     findOne: (...args: unknown[]) => mockOtpFindOne(...args),
     deleteOne: (...args: unknown[]) => mockOtpDeleteOne(...args),
     updateOne: (...args: unknown[]) => mockOtpUpdateOne(...args),
+    findOneAndUpdate: (...args: unknown[]) => mockOtpFindOneAndUpdate(...args),
   },
 }));
 
 import {
+  createAndSendOtp,
   registerUserWithOtp,
   resetPasswordWithOtp,
 } from "@/services/auth.service";
@@ -159,5 +162,35 @@ describe("Auth schemas & OTP service", () => {
     expect(userDoc.tokenVersion).toBe(3);
     expect(saveMock).toHaveBeenCalled();
     expect(mockOtpDeleteOne).toHaveBeenCalledWith({ _id: "otp-4" });
+  });
+
+  it("sends OTP via Brevo HTTPS API when BREVO_API_KEY is configured", async () => {
+    const prevKey = process.env.BREVO_API_KEY;
+    const prevSender = process.env.BREVO_SENDER_EMAIL;
+    process.env.BREVO_API_KEY = "xkeysib-test-key";
+    process.env.BREVO_SENDER_EMAIL = "noreply@atozmovies.in";
+
+    mockOtpFindOneAndUpdate.mockResolvedValue({ _id: "otp-5" });
+    const fetchSpy = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValue(new Response(JSON.stringify({ messageId: "msg-1" }), { status: 201 }));
+
+    try {
+      await createAndSendOtp("alice@example.com", "register");
+      expect(mockOtpFindOneAndUpdate).toHaveBeenCalledTimes(1);
+      expect(fetchSpy).toHaveBeenCalledWith(
+        "https://api.brevo.com/v3/smtp/email",
+        expect.objectContaining({
+          method: "POST",
+          headers: expect.objectContaining({
+            "api-key": "xkeysib-test-key",
+          }),
+        })
+      );
+    } finally {
+      fetchSpy.mockRestore();
+      process.env.BREVO_API_KEY = prevKey;
+      process.env.BREVO_SENDER_EMAIL = prevSender;
+    }
   });
 });
