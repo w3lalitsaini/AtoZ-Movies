@@ -13,7 +13,6 @@ import AdminHeader from "./components/AdminHeader";
 
 const navItems = [
   { href: "/admin", icon: FiHome, label: "Dashboard", exact: true },
-  { href: "/admin/agent", icon: FiTrendingUp, label: "AI Command Center" },
   { href: "/admin/movies", icon: FiFilm, label: "Movies" },
   { href: "/admin/categories", icon: FiGrid, label: "Categories" },
   { href: "/admin/blog", icon: FiFileText, label: "Blog Posts" },

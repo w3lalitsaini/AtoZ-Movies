@@ -8,9 +8,6 @@ const mockBlogCreate = vi.fn();
 const mockBlogFindOne = vi.fn();
 const mockBlogFindOneAndUpdate = vi.fn();
 const mockBlogFindOneAndDelete = vi.fn();
-const mockAgentLogCreate = vi.fn();
-const mockAgentLogFind = vi.fn();
-const mockAgentMemoryFind = vi.fn();
 
 vi.mock("next-auth", () => ({
   getServerSession: (...args: unknown[]) => mockGetServerSession(...args),
@@ -29,29 +26,14 @@ vi.mock("@/models/Blog", () => ({
   },
 }));
 
-vi.mock("@/models/AgentLog", () => ({
-  default: {
-    create: (...args: unknown[]) => mockAgentLogCreate(...args),
-    find: (...args: unknown[]) => mockAgentLogFind(...args),
-  },
-}));
-
-vi.mock("@/models/AgentMemory", () => ({
-  default: {
-    find: (...args: unknown[]) => mockAgentMemoryFind(...args),
-  },
-}));
-
 import { GET as getBlogs, POST as postBlog } from "@/app/api/blog/route";
 import {
   GET as getBlogBySlug,
   PUT as putBlogBySlug,
   DELETE as deleteBlogBySlug,
 } from "@/app/api/blog/[slug]/route";
-import { handleAgentFailure } from "@/lib/ai/errorHandler";
-import { analyzePerformance } from "@/lib/ai/improver";
 
-describe("Blog permissions & AgentLog status compatibility", () => {
+describe("Blog permissions", () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
@@ -153,30 +135,5 @@ describe("Blog permissions & AgentLog status compatibility", () => {
       { params: Promise.resolve({ slug: "draft-post" }) }
     );
     expect(delOwnerRes.status).toBe(200);
-  });
-
-  it("Agent errorHandler and improver both use schema-valid status: 'fail'", async () => {
-    mockAgentLogCreate.mockResolvedValue({});
-    await handleAgentFailure(new Error("boom"), {
-      task: "generate_movie",
-      retryCount: 3,
-      payload: {},
-    });
-    expect(mockAgentLogCreate).toHaveBeenCalledWith(
-      expect.objectContaining({ status: "fail" })
-    );
-
-    mockAgentMemoryFind.mockReturnValue({
-      sort: vi.fn().mockReturnValue({
-        limit: vi.fn().mockResolvedValue([]),
-      }),
-    });
-    mockAgentLogFind.mockReturnValue({
-      sort: vi.fn().mockReturnValue({
-        limit: vi.fn().mockResolvedValue([]),
-      }),
-    });
-    await analyzePerformance();
-    expect(mockAgentLogFind).toHaveBeenCalledWith({ status: "fail" });
   });
 });

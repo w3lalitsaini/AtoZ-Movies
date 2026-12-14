@@ -1,87 +1,93 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
-import { getGroqCompletion } from "@/lib/ai/groq";
-import { generateImage } from "@/lib/ai/huggingface";
-import { uploadToCloudinary } from "@/lib/cloudinary";
+import { requireRole } from "@/lib/security/rbac";
+import {
+  GeminiNotConfiguredError,
+  GeminiQuotaError,
+  generateWithGemini,
+} from "@/lib/ai/gemini";
 
 export async function POST(req: NextRequest) {
   try {
-    const session = await getServerSession(authOptions);
-    if (!session || session.user?.role !== "admin") {
-      return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
-    }
+    const auth = await requireRole(["admin", "owner"]);
+    if (auth.error) return auth.error;
 
-    const { title } = await req.json();
+    const body = await req.json().catch(() => null);
+    const title = typeof body?.title === "string" ? body.title.trim() : "";
     if (!title) {
-      return NextResponse.json({ success: false, error: "Title is required" }, { status: 400 });
+      return NextResponse.json(
+        { success: false, error: "Title is required" },
+        { status: 400 }
+      );
     }
 
-    // 1. Generate Metadata using Groq
-    const prompt = `Generate detailed movie metadata for the movie: "${title}". 
-    Return ONLY a JSON object with the following fields:
-    - description (synopsis, 3-4 paragraphs)
-    - releaseYear (number)
-    - duration (number in minutes)
-    - imdbRating (number 0-10)
-    - director (string)
-    - cast (array of objects with name, character)
-    - genres (array of strings)
-    - metaTitle (SEO title)
-    - metaDescription (SEO description, max 160 chars)
-    - category (one of: bollywood, hollywood, south-hindi, dual-audio, web-series)
-    - language (primary language)
-    
-    Ensure the JSON is valid and strictly follows the schema.`;
+    const prompt = `Generate detailed movie metadata for the movie: "${title}".
+Return ONLY a valid JSON object with the following fields:
+- description (synopsis, 3-4 paragraphs)
+- releaseYear (number)
+- duration (number in minutes)
+- imdbRating (number 0-10)
+- director (string)
+- cast (array of objects with name, character)
+- genres (array of strings)
+- metaTitle (SEO title)
+- metaDescription (SEO description, max 160 chars)
+- category (one of: bollywood, hollywood, south-hindi, dual-audio, web-series)
+- language (primary language)`;
 
-    const completion = await getGroqCompletion(prompt, "You are a professional movie database assistant. Return only valid JSON.");
-    let metadata;
+    const result = await generateWithGemini(prompt, {
+      systemInstruction:
+        "You are a professional movie database assistant. Return only valid JSON without markdown code fences.",
+    });
+
+    let metadata: Record<string, unknown>;
     try {
-      // Clean the response from markdown if present
-      const jsonStr = completion.replace(/```json|```/g, "").trim();
+      const jsonStr = result.text.replace(/```json|```/gi, "").trim();
       metadata = JSON.parse(jsonStr);
-    } catch (e) {
-      console.error("Failed to parse Groq response:", completion);
-      throw new Error("AI returned invalid data format. Please try again.");
+    } catch {
+      throw new Error("Gemini returned invalid JSON format. Please try again.");
     }
 
-    // 2. Generate Poster & Backdrop Images using HuggingFace
-    let poster = "";
-    let backdrop = "";
+    const poster =
+      typeof metadata.poster === "string" && metadata.poster
+        ? metadata.poster
+        : `https://placehold.co/600x900/1a1a1a/ffffff?text=${encodeURIComponent(title)}+Poster`;
+    const backdrop =
+      typeof metadata.backdrop === "string" && metadata.backdrop
+        ? metadata.backdrop
+        : `https://placehold.co/1280x720/1a1a1a/ffffff?text=${encodeURIComponent(title)}+Backdrop`;
 
-    try {
-      const posterPrompt = `Cinematic professional movie poster for "${title}". ${metadata.description.substring(0, 100)}. 8k, detailed.`;
-      const backdropPrompt = `Cinematic wide landscape backdrop scene for "${title}". 8k, realistic.`;
-
-      const [posterBuffer, backdropBuffer] = await Promise.all([
-        generateImage(posterPrompt),
-        generateImage(backdropPrompt)
-      ]);
-
-      // 3. Upload to Cloudinary
-      const [posterRes, backdropRes] = await Promise.all([
-        uploadToCloudinary(posterBuffer as Buffer),
-        uploadToCloudinary(backdropBuffer as Buffer)
-      ]);
-
-      poster = (posterRes as { secure_url: string }).secure_url;
-      backdrop = (backdropRes as { secure_url: string }).secure_url;
-    } catch (err) {
-      console.warn("Image generation failed, using placeholders:", err);
-      // Fallback to high-quality placeholders if AI fails
-      poster = `https://placehold.co/600x900/1a1a1a/ffffff?text=${encodeURIComponent(title)}+Poster`;
-      backdrop = `https://placehold.co/1280x720/1a1a1a/ffffff?text=${encodeURIComponent(title)}+Backdrop`;
-    }
-
-    const finalData = {
-      ...metadata,
-      poster,
-      backdrop,
-    };
-
-    return NextResponse.json({ success: true, data: finalData });
+    return NextResponse.json({
+      success: true,
+      data: {
+        ...metadata,
+        poster,
+        backdrop,
+      },
+      meta: {
+        provider: "gemini",
+        model: result.model,
+        usage: {
+          promptTokens: result.promptTokens,
+          completionTokens: result.completionTokens,
+          totalTokens: result.totalTokens,
+        },
+      },
+    });
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : "AI Generation failed";
+    if (error instanceof GeminiNotConfiguredError) {
+      return NextResponse.json(
+        { success: false, error: error.message },
+        { status: 503 }
+      );
+    }
+    if (error instanceof GeminiQuotaError) {
+      return NextResponse.json(
+        { success: false, error: error.message },
+        { status: 429 }
+      );
+    }
+    const message =
+      error instanceof Error ? error.message : "Gemini generation failed";
     return NextResponse.json({ success: false, error: message }, { status: 500 });
   }
 }
