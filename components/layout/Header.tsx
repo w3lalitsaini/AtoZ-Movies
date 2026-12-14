@@ -59,13 +59,21 @@ import { usePathname } from "next/navigation";
 
 export default function Header() {
   const pathname = usePathname();
+  const [prevPathname, setPrevPathname] = useState(pathname);
   const [scrolled, setScrolled] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [mobileOpen, setMobileOpen] = useState(false);
   const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
+
+  if (prevPathname !== pathname) {
+    setPrevPathname(pathname);
+    setActiveDropdown(null);
+    setMobileOpen(false);
+  }
   const router = useRouter();
   const { data: session } = useSession();
-  const dropdownRef = useRef<HTMLDivElement>(null);
+  const userDropdownRef = useRef<HTMLDivElement>(null);
+  const navDropdownRef = useRef<HTMLDivElement>(null);
   const { theme, setTheme } = useTheme();
   const mounted = useSyncExternalStore(
     () => () => {},
@@ -81,10 +89,10 @@ export default function Header() {
 
   useEffect(() => {
     const handleClick = (e: MouseEvent) => {
-      if (
-        dropdownRef.current &&
-        !dropdownRef.current.contains(e.target as Node)
-      ) {
+      const target = e.target as Node;
+      const inUser = userDropdownRef.current?.contains(target);
+      const inNav = navDropdownRef.current?.contains(target);
+      if (!inUser && !inNav) {
         setActiveDropdown(null);
       }
     };
@@ -162,14 +170,15 @@ export default function Header() {
             )}
 
             {session ? (
-              <div className="relative" ref={dropdownRef}>
+              <div className="relative" ref={userDropdownRef}>
                 <button
+                  type="button"
                   onClick={() =>
                     setActiveDropdown(activeDropdown === "user" ? null : "user")
                   }
-                  className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-[#ccc] hover:text-white transition-colors"
+                  className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-gray-700 dark:text-[#ccc] hover:text-black dark:hover:text-white transition-colors"
                 >
-                  <div className="w-7 h-7 bg-[#e50914] rounded-full flex items-center justify-center text-xs font-bold">
+                  <div className="w-7 h-7 bg-[#e50914] text-white rounded-full flex items-center justify-center text-xs font-bold">
                     {session.user?.name?.charAt(0).toUpperCase()}
                   </div>
                   <span className="hidden lg:block">
@@ -183,40 +192,48 @@ export default function Header() {
                       <p className="text-sm font-semibold text-[#111] dark:text-white">
                         {session.user?.name}
                       </p>
-                      <p className="text-xs text-gray-500 dark:text-[#666]">
+                      <p className="text-xs text-gray-500 dark:text-[#666] truncate">
                         {session.user?.email}
                       </p>
                     </div>
                     <Link
                       href="/user/profile"
-                      className="flex items-center gap-3 px-4 py-2.5 text-sm text-[#ccc] hover:text-white hover:bg-[#1a1a1a] transition-colors"
+                      onClick={() => setActiveDropdown(null)}
+                      className="flex items-center gap-3 px-4 py-2.5 text-sm text-gray-700 dark:text-[#ccc] hover:text-black dark:hover:text-white hover:bg-gray-100 dark:hover:bg-[#1a1a1a] transition-colors"
                     >
                       <FiUser size={14} /> Profile
                     </Link>
                     <Link
                       href="/user/watchlist"
-                      className="flex items-center gap-3 px-4 py-2.5 text-sm text-[#ccc] hover:text-white hover:bg-[#1a1a1a] transition-colors"
+                      onClick={() => setActiveDropdown(null)}
+                      className="flex items-center gap-3 px-4 py-2.5 text-sm text-gray-700 dark:text-[#ccc] hover:text-black dark:hover:text-white hover:bg-gray-100 dark:hover:bg-[#1a1a1a] transition-colors"
                     >
                       <FiBookmark size={14} /> Watchlist
                     </Link>
                     <Link
                       href="/user/favorites"
-                      className="flex items-center gap-3 px-4 py-2.5 text-sm text-[#ccc] hover:text-white hover:bg-[#1a1a1a] transition-colors"
+                      onClick={() => setActiveDropdown(null)}
+                      className="flex items-center gap-3 px-4 py-2.5 text-sm text-gray-700 dark:text-[#ccc] hover:text-black dark:hover:text-white hover:bg-gray-100 dark:hover:bg-[#1a1a1a] transition-colors"
                     >
                       <FiHeart size={14} /> Favorites
                     </Link>
                     {session.user?.role === "admin" && (
                       <Link
                         href="/admin"
-                        className="flex items-center gap-3 px-4 py-2.5 text-sm text-[#e50914] hover:bg-[#1a1a1a] transition-colors"
+                        onClick={() => setActiveDropdown(null)}
+                        className="flex items-center gap-3 px-4 py-2.5 text-sm text-[#e50914] hover:bg-gray-100 dark:hover:bg-[#1a1a1a] transition-colors"
                       >
                         <FiSettings size={14} /> Admin Panel
                       </Link>
                     )}
-                    <div className="border-t border-[#222]">
+                    <div className="border-t border-gray-100 dark:border-[#222]">
                       <button
-                        onClick={() => signOut()}
-                        className="flex items-center gap-3 w-full px-4 py-2.5 text-sm text-[#ccc] hover:text-white hover:bg-[#1a1a1a] transition-colors"
+                        type="button"
+                        onClick={() => {
+                          setActiveDropdown(null);
+                          signOut();
+                        }}
+                        className="flex items-center gap-3 w-full px-4 py-2.5 text-sm text-gray-700 dark:text-[#ccc] hover:text-black dark:hover:text-white hover:bg-gray-100 dark:hover:bg-[#1a1a1a] transition-colors"
                       >
                         <FiLogOut size={14} /> Sign Out
                       </button>
@@ -253,7 +270,7 @@ export default function Header() {
       {/* Navigation bar */}
       <div
         className="bg-gray-50 dark:bg-[#0d0d0d] border-b border-gray-200 dark:border-[#1a1a1a] hidden md:block"
-        ref={dropdownRef}
+        ref={navDropdownRef}
       >
         <div className="max-w-[1400px] mx-auto px-4">
           <nav className="flex items-center h-11">

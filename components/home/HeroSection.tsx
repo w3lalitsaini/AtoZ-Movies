@@ -2,7 +2,6 @@
 import { useState, useEffect, useCallback } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import {
   FiPlay,
   FiStar,
@@ -11,8 +10,6 @@ import {
   FiChevronLeft,
   FiChevronRight,
   FiInfo,
-  FiSearch,
-  FiFilm,
 } from "react-icons/fi";
 import type { MovieSummary } from "@/services/recommendation.service";
 
@@ -26,21 +23,12 @@ interface HeroSectionProps {
   initialMovies?: HeroMovie[];
 }
 
-const QUICK_CATEGORIES = [
-  { label: "Bollywood", href: "/movies?category=bollywood" },
-  { label: "Hollywood", href: "/movies?category=hollywood" },
-  { label: "South Hindi", href: "/movies?category=south-hindi" },
-  { label: "Web Series", href: "/movies?category=web-series" },
-];
-
 export default function HeroSection({ initialMovies }: HeroSectionProps) {
-  const router = useRouter();
   const hasInitial = Array.isArray(initialMovies);
   const [movies, setMovies] = useState<HeroMovie[]>(initialMovies ?? []);
   const [loading, setLoading] = useState(!hasInitial);
   const [current, setCurrent] = useState(0);
   const [paused, setPaused] = useState(false);
-  const [query, setQuery] = useState("");
 
   useEffect(() => {
     if (hasInitial) return;
@@ -50,7 +38,9 @@ export default function HeroSection({ initialMovies }: HeroSectionProps) {
       .then((d) => {
         if (!active) return;
         if (d.success && Array.isArray(d.movies) && d.movies.length > 0) {
-          setMovies(d.movies);
+          setMovies(
+            d.movies.filter((m: HeroMovie) => m.category !== "web-series")
+          );
         } else {
           setMovies([]);
         }
@@ -82,12 +72,6 @@ export default function HeroSection({ initialMovies }: HeroSectionProps) {
     return () => clearInterval(timer);
   }, [movies.length, paused, goNext]);
 
-  const handleSearch = (e: React.FormEvent) => {
-    e.preventDefault();
-    const trimmed = query.trim();
-    router.push(trimmed ? `/search?q=${encodeURIComponent(trimmed)}` : "/search");
-  };
-
   if (loading) {
     return (
       <section className="relative w-full min-h-[540px] h-[76vh] max-h-[720px] bg-[#080808] flex items-center justify-center">
@@ -96,56 +80,7 @@ export default function HeroSection({ initialMovies }: HeroSectionProps) {
     );
   }
 
-  if (movies.length === 0) {
-    return (
-      <section className="relative w-full overflow-hidden bg-gradient-to-br from-[#080808] via-[#12121a] to-[#1a0b0e] border-b border-white/10">
-        <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 py-20 md:py-28">
-          <div className="max-w-2xl">
-            <span className="inline-flex items-center gap-2 bg-[#e50914]/15 border border-[#e50914]/40 text-[#ff4d57] text-xs font-bold uppercase tracking-widest px-3 py-1 rounded-sm mb-5">
-              <FiFilm size={13} />
-              AtoZ Movies Discovery
-            </span>
-            <h1 className="font-display font-bold text-4xl sm:text-5xl md:text-6xl uppercase tracking-wide text-white leading-tight mb-4">
-              Discover Cinema, Trailers &amp; Reviews
-            </h1>
-            <p className="text-gray-300 text-sm sm:text-base leading-relaxed mb-8 max-w-xl">
-              Explore curated Bollywood, Hollywood, South Hindi Dubbed movies and web series with official trailers, ratings, and verified streaming availability.
-            </p>
-            <form onSubmit={handleSearch} className="flex flex-col sm:flex-row gap-3 mb-6 max-w-xl">
-              <div className="relative flex-1">
-                <FiSearch className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" size={16} />
-                <input
-                  type="search"
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Search movies, actors, directors, genres..."
-                  aria-label="Search movies"
-                  className="w-full bg-white/10 border border-white/15 focus:border-[#e50914] rounded-sm pl-10 pr-4 py-3 text-sm text-white placeholder-gray-400 outline-none"
-                />
-              </div>
-              <button
-                type="submit"
-                className="btn-red text-white font-bold px-6 py-3 rounded-sm uppercase tracking-wider text-sm shrink-0"
-              >
-                Search
-              </button>
-            </form>
-            <div className="flex flex-wrap items-center gap-2">
-              {QUICK_CATEGORIES.map((cat) => (
-                <Link
-                  key={cat.href}
-                  href={cat.href}
-                  className="text-xs font-semibold text-gray-300 hover:text-white bg-white/5 hover:bg-white/15 border border-white/10 px-3 py-1.5 rounded-sm transition-colors"
-                >
-                  {cat.label}
-                </Link>
-              ))}
-            </div>
-          </div>
-        </div>
-      </section>
-    );
-  }
+  if (movies.length === 0) return null;
 
   const movie = movies[current] ?? movies[0];
   const heroBg = movie.backdrop || movie.poster;
@@ -155,7 +90,7 @@ export default function HeroSection({ initialMovies }: HeroSectionProps) {
       aria-label="Featured Movies"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
-      className="relative w-full min-h-[560px] h-[78vh] max-h-[740px] overflow-hidden bg-[#080808]"
+      className="relative w-full min-h-[540px] h-[78vh] max-h-[740px] overflow-hidden bg-[#080808]"
     >
       {/* Backdrop */}
       <div className="absolute inset-0 transition-opacity duration-500" key={movie._id}>
@@ -175,7 +110,7 @@ export default function HeroSection({ initialMovies }: HeroSectionProps) {
 
       {/* Main Content */}
       <div className="relative h-full max-w-[1400px] mx-auto px-4 sm:px-8 md:px-14 flex items-center">
-        <div className="max-w-2xl w-full pt-4 pb-12">
+        <div className="max-w-2xl w-full pt-4 pb-10">
           {/* Badges */}
           <div className="flex flex-wrap items-center gap-2.5 mb-4">
             <span className="bg-[#e50914] text-white text-[11px] font-bold uppercase tracking-widest px-3 py-1 rounded-sm">
@@ -241,13 +176,13 @@ export default function HeroSection({ initialMovies }: HeroSectionProps) {
 
           {/* Synopsis */}
           {movie.description && (
-            <p className="text-gray-300 text-sm leading-relaxed mb-6 max-w-xl line-clamp-3">
+            <p className="text-gray-300 text-sm leading-relaxed mb-7 max-w-xl line-clamp-3">
               {movie.description}
             </p>
           )}
 
           {/* Action Buttons */}
-          <div className="flex items-center gap-3 flex-wrap mb-6">
+          <div className="flex items-center gap-3 flex-wrap">
             <Link
               href={`/movies/${movie.slug}`}
               className="btn-red flex items-center gap-2 text-white font-bold px-6 py-3 rounded-sm uppercase tracking-wider text-xs sm:text-sm"
@@ -263,27 +198,6 @@ export default function HeroSection({ initialMovies }: HeroSectionProps) {
               More Info
             </Link>
           </div>
-
-          {/* Inline Discovery Search */}
-          <form onSubmit={handleSearch} className="hidden sm:flex items-center gap-2 max-w-md">
-            <div className="relative flex-1">
-              <FiSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={14} />
-              <input
-                type="search"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="Quick search movies, cast, or genres..."
-                aria-label="Quick search movies"
-                className="w-full bg-black/55 backdrop-blur-sm border border-white/15 focus:border-[#e50914] rounded-sm pl-9 pr-3 py-2 text-xs text-white placeholder-gray-400 outline-none"
-              />
-            </div>
-            <button
-              type="submit"
-              className="bg-white/15 hover:bg-[#e50914] text-white text-xs font-semibold px-4 py-2 rounded-sm transition-colors"
-            >
-              Search
-            </button>
-          </form>
         </div>
 
         {/* Desktop Poster Preview Card + Thumbnail Switcher */}

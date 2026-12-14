@@ -65,7 +65,11 @@ async function getHomePageData() {
 
     const [featuredRaw, trendingRaw, latestRaw, topRatedRaw, blogsRaw] =
       await Promise.all([
-        Movie.find({ status: "active", isFeatured: true })
+        Movie.find({
+          status: "active",
+          category: { $ne: "web-series" },
+          isFeatured: true,
+        })
           .select(movieFields)
           .sort({ createdAt: -1 })
           .limit(5)
@@ -93,11 +97,14 @@ async function getHomePageData() {
           .lean(),
       ]);
 
+    const heroMoviesFallback = latestRaw.filter(
+      (m) => (m as { category?: string }).category !== "web-series"
+    );
     const heroSource =
       featuredRaw.length > 0
         ? featuredRaw
-        : trendingRaw.length > 0
-        ? trendingRaw.slice(0, 5)
+        : heroMoviesFallback.length > 0
+        ? heroMoviesFallback.slice(0, 5)
         : latestRaw.slice(0, 5);
 
     const trendingSource =
