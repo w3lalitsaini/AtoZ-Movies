@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import bcrypt from "bcryptjs";
-import { registerSchema, strongPasswordSchema } from "@/schemas/auth.schema";
+import { registerSchema, sendOtpSchema, strongPasswordSchema } from "@/schemas/auth.schema";
 
 const mockUserFindOne = vi.fn();
 const mockUserCreate = vi.fn();
@@ -33,6 +33,7 @@ import {
   createAndSendOtp,
   registerUserWithOtp,
   resetPasswordWithOtp,
+  verifyAccountWithOtp,
 } from "@/services/auth.service";
 
 describe("Auth schemas & OTP service", () => {
@@ -192,5 +193,52 @@ describe("Auth schemas & OTP service", () => {
       process.env.BREVO_API_KEY = prevKey;
       process.env.BREVO_SENDER_EMAIL = prevSender;
     }
+  });
+
+  it("rejects weak password in sendOtpSchema before sending OTP", () => {
+    expect(
+      sendOtpSchema.safeParse({
+        email: "alice@example.com",
+        purpose: "register",
+        password: "weak",
+      }).success
+    ).toBe(false);
+
+    expect(
+      sendOtpSchema.safeParse({
+        email: "alice@example.com",
+        purpose: "register",
+        password: "Str0ngPass!",
+      }).success
+    ).toBe(true);
+  });
+
+  it("verifies unverified account with OTP and consumes OTP", async () => {
+    const saveMock = vi.fn().mockResolvedValue(undefined);
+    const userDoc = {
+      _id: "user-456",
+      email: "alice@example.com",
+      isVerified: false,
+      save: saveMock,
+    };
+
+    mockOtpFindOne.mockResolvedValue({
+      _id: "otp-6",
+      email: "alice@example.com",
+      otp: await bcrypt.hash("654321", 4),
+      attempts: 0,
+      expiresAt: new Date(Date.now() + 60_000),
+    });
+    mockUserFindOne.mockResolvedValue(userDoc);
+
+    const res = await verifyAccountWithOtp({
+      email: "alice@example.com",
+      otp: "654321",
+    });
+
+    expect(res.isVerified).toBe(true);
+    expect(userDoc.isVerified).toBe(true);
+    expect(saveMock).toHaveBeenCalled();
+    expect(mockOtpDeleteOne).toHaveBeenCalledWith({ _id: "otp-6" });
   });
 });

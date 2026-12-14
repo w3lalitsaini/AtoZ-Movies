@@ -29,6 +29,12 @@ export const sendOtpSchema = z.object({
     .enum(["register", "reset-password", "verify"])
     .optional()
     .default("register"),
+  password: strongPasswordSchema.optional(),
+});
+
+export const verifyAccountSchema = z.object({
+  email: emailSchema,
+  otp: otpSchema,
 });
 
 export const registerSchema = z.object({

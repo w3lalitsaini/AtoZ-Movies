@@ -200,3 +200,25 @@ export async function resetPasswordWithOtp(input: {
   // Consume OTP only after password update succeeds
   await OTP.deleteOne({ _id: otpRecord._id });
 }
+
+export async function verifyAccountWithOtp(input: {
+  email: string;
+  otp: string;
+}) {
+  await connectDB();
+
+  const otpRecord = await verifyOtpRecord(input.email, input.otp);
+
+  const user = await User.findOne({ email: input.email });
+  if (!user) {
+    throw new AuthServiceError("Invalid or expired OTP", 400);
+  }
+
+  if (!user.isVerified) {
+    user.isVerified = true;
+    await user.save();
+  }
+
+  await OTP.deleteOne({ _id: otpRecord._id });
+  return { email: user.email, isVerified: true };
+}
