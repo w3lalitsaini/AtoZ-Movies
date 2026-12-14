@@ -5,7 +5,7 @@ import Image from "next/image";
 import SectionHeader from "@/components/ui/SectionHeader";
 import { FiCalendar, FiUser } from "react-icons/fi";
 
-interface BlogPostSummary {
+export interface BlogPostSummary {
   _id: string;
   title: string;
   slug: string;
@@ -16,11 +16,17 @@ interface BlogPostSummary {
   createdAt: string;
 }
 
-export default function BlogSection() {
-  const [posts, setPosts] = useState<BlogPostSummary[]>([]);
-  const [loading, setLoading] = useState(true);
+interface BlogSectionProps {
+  initialPosts?: BlogPostSummary[];
+}
+
+export default function BlogSection({ initialPosts }: BlogSectionProps) {
+  const hasInitial = Array.isArray(initialPosts);
+  const [posts, setPosts] = useState<BlogPostSummary[]>(initialPosts ?? []);
+  const [loading, setLoading] = useState(!hasInitial);
 
   useEffect(() => {
+    if (hasInitial) return;
     fetch("/api/blog?limit=3")
       .then((r) => r.json())
       .then((d) => {
@@ -32,7 +38,7 @@ export default function BlogSection() {
       })
       .catch(() => setPosts([]))
       .finally(() => setLoading(false));
-  }, []);
+  }, [hasInitial]);
 
   if (loading || posts.length === 0) return null;
 

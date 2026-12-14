@@ -5,18 +5,26 @@ import SectionHeader from "@/components/ui/SectionHeader";
 import { FiChevronLeft, FiChevronRight } from "react-icons/fi";
 import type { MovieSummary } from "@/services/recommendation.service";
 
-export default function TopRated() {
-  const [movies, setMovies] = useState<MovieSummary[]>([]);
-  const [loading, setLoading] = useState(true);
+interface TopRatedProps {
+  initialMovies?: MovieSummary[];
+}
+
+export default function TopRated({ initialMovies }: TopRatedProps) {
+  const hasInitial = Array.isArray(initialMovies);
+  const [movies, setMovies] = useState<MovieSummary[]>(initialMovies ?? []);
+  const [loading, setLoading] = useState(!hasInitial);
   const scrollRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    if (hasInitial) return;
     fetch("/api/movies?topRated=true&limit=8")
       .then((r) => r.json())
       .then((d) => setMovies(d.success ? d.movies : []))
       .catch(() => setMovies([]))
       .finally(() => setLoading(false));
-  }, []);
+  }, [hasInitial]);
+
+  if (!loading && movies.length === 0) return null;
 
   const scroll = (dir: "left" | "right") => {
     if (!scrollRef.current) return;

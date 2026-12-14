@@ -4,11 +4,17 @@ import MovieCard, { MovieCardSkeleton } from "@/components/movies/MovieCard";
 import SectionHeader from "@/components/ui/SectionHeader";
 import type { MovieSummary } from "@/services/recommendation.service";
 
-export default function TrendingMovies() {
-  const [movies, setMovies] = useState<MovieSummary[]>([]);
-  const [loading, setLoading] = useState(true);
+interface TrendingMoviesProps {
+  initialMovies?: MovieSummary[];
+}
+
+export default function TrendingMovies({ initialMovies }: TrendingMoviesProps) {
+  const hasInitial = Array.isArray(initialMovies);
+  const [movies, setMovies] = useState<MovieSummary[]>(initialMovies ?? []);
+  const [loading, setLoading] = useState(!hasInitial);
 
   useEffect(() => {
+    if (hasInitial) return;
     fetch("/api/movies?trending=true&limit=8")
       .then((r) => r.json())
       .then((d) => {
@@ -16,7 +22,9 @@ export default function TrendingMovies() {
       })
       .catch(() => setMovies([]))
       .finally(() => setLoading(false));
-  }, []);
+  }, [hasInitial]);
+
+  if (!loading && movies.length === 0) return null;
 
   return (
     <section className="py-10 bg-white dark:bg-transparent">

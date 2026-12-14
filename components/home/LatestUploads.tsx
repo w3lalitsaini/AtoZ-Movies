@@ -4,17 +4,25 @@ import MovieCard, { MovieCardSkeleton } from "@/components/movies/MovieCard";
 import SectionHeader from "@/components/ui/SectionHeader";
 import type { MovieSummary } from "@/services/recommendation.service";
 
-export default function LatestUploads() {
-  const [movies, setMovies] = useState<MovieSummary[]>([]);
-  const [loading, setLoading] = useState(true);
+interface LatestUploadsProps {
+  initialMovies?: MovieSummary[];
+}
+
+export default function LatestUploads({ initialMovies }: LatestUploadsProps) {
+  const hasInitial = Array.isArray(initialMovies);
+  const [movies, setMovies] = useState<MovieSummary[]>(initialMovies ?? []);
+  const [loading, setLoading] = useState(!hasInitial);
 
   useEffect(() => {
+    if (hasInitial) return;
     fetch("/api/movies?limit=6&sort=-createdAt")
       .then((r) => r.json())
       .then((d) => setMovies(d.success ? d.movies : []))
       .catch(() => setMovies([]))
       .finally(() => setLoading(false));
-  }, []);
+  }, [hasInitial]);
+
+  if (!loading && movies.length === 0) return null;
 
   return (
     <section className="py-10 border-t border-gray-200 dark:border-[#1a1a1a] bg-white dark:bg-transparent">
