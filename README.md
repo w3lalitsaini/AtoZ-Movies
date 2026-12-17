@@ -1,115 +1,71 @@
-# 🎬 AtoZ Movies (Cineverse)
+# AtoZ Movies — Frontend
 
-**AtoZ Movies** (internally known as **Cineverse**) is a modern, high-performance movie platform and blog built with the latest web technologies. It offers a seamless experience for discovering movies, reading news, and participating in discussions.
+Modern, light-mode-only movie discovery frontend built with React 19, Vite, and Tailwind CSS v4.
 
----
+## Overview
 
-## 🚀 Key Features
+AtoZ Movies provides a responsive movie and editorial discovery interface powered by a separate Node.js + Express + MongoDB REST API (`/api/v1`).
 
-### 🎞️ Movie Management
+## Features
 
-- **Extensive Database**: Browse Bollywood, Hollywood, and South Hindi Dubbed movies.
-- **Categorization**: Filter by genres, latest uploads, and top-rated movies.
-- **Dynamic Search**: High-speed search functionality for finding specific titles.
+- **Light Mode UI:** Clean white and soft-neutral surfaces (`color-scheme: light`) with `#DC2626` cinema red accents.
+- **Discovery Home:** Backend-driven featured movie hero, Trending, Latest Uploads, Bollywood, Hollywood, South Hindi Dubbed, Top Rated, Genres, Editorial Blog, and Newsletter.
+- **Advanced Search & Filtering:** Search by title/actor/director and filter by industry, genre, release year, and sort order with pagination.
+- **Movie & Blog Detail Pages:** Trailers, authorized streaming links, cast, community reviews, related movies, and moderated blog comments.
+- **Complete Auth Flow:** Registration with pre-OTP password strength meter, 6-digit OTP verification (`/auth/verify`), resend cooldown, login, and password reset.
+- **User Profile & Admin Dashboard:** Profile editing, password change, watchlist, favorites, reviews, and full Admin CMS (movies, Gemini metadata fill, blogs, categories, moderation, users, Cloudinary media, newsletter, settings).
 
-### 📝 Blog System
+## Tech Stack
 
-- **Rich Content**: Engaging blog posts about the latest movie trends and news.
-- **Comments & Engagement**: User-interactive comment sections for every post.
-- **Newsletter**: Automated subscription system for platform updates.
+- React 19 + Vite 6 (ES Modules)
+- Tailwind CSS v4 (`@tailwindcss/vite`)
+- React Router v7
+- TanStack Query v5 + Axios (HTTP-only cookie auth + token refresh)
+- Zustand
+- React Hook Form + Zod
+- Lucide React & React Hot Toast
 
-### 🛡️ Core Infrastructure
+## Local Setup
 
-- **Secure Authentication**: Robust system using NextAuth with OTP-based verification.
-- **Admin Dashboard**: Full-featured control panel for managing movies, blogs, users, and comments.
-- **Cloud Media**: High-performance image hosting via Cloudinary.
-- **SEO Optimized**: Fully optimized for search engines with dynamic sitemaps and robots.txt.
-
----
-
-## 🛠️ Tech Stack
-
-- **Framework**: [Next.js](https://nextjs.org/) (App Router)
-- **Styling**: [Tailwind CSS v4](https://tailwindcss.com/)
-- **Database**: [MongoDB](https://www.mongodb.com/) with [Mongoose](https://mongoosejs.com/)
-- **Authentication**: [NextAuth.js](https://next-auth.js.org/)
-- **Animations**: [Framer Motion](https://www.framer.com/motion/)
-- **Media Hosting**: [Cloudinary](https://cloudinary.com/)
-- **Email**: [Nodemailer](https://nodemailer.com/)
-- **Icons**: [React Icons](https://react-icons.github.io/react-icons/)
-- **Notifications**: [React Hot Toast](https://react-hot-toast.com/)
-
----
-
-## ⚙️ Getting Started
-
-### Prerequisites
-
-- Node.js (Latest LTS recommended)
-- MongoDB instance (Atlas or local)
-- Cloudinary account for media storage
-
-### Installation
-
-1. **Clone the repository**:
-
-   ```bash
-   git clone https://github.com/your-username/atoz-movies.git
-   cd atoz-movies
-   ```
-
-2. **Install dependencies**:
-
-   ```bash
-   npm install
-   ```
-
-3. **Configure Environment Variables**:
-   Copy `.env.example` to `.env` and fill in your credentials.
-
-   ```bash
-   cp .env.example .env
-   ```
-
-4. **Run the development server**:
-   ```bash
-   npm run dev
-   ```
-   Open [http://localhost:3000](http://localhost:3000) to see the result.
-
----
-
-## 📄 Project Structure
-
-```text
-├── app/            # Next.js App Router (Pages, API Routes)
-├── components/     # Reusable UI components
-├── lib/            # Shared utilities (DB connection, Auth config)
-├── models/         # Mongoose schemas (Movie, Blog, User, etc.)
-├── public/         # Static assets
-├── types/          # TypeScript definitions
-└── tailwind.config.ts # Styling configuration
+```bash
+cd frontend
+npm install
+cp .env.example .env
+npm run dev
 ```
 
----
+The Vite dev server runs at `http://localhost:5173` and proxies `/api` requests to `http://localhost:5000` by default.
 
-## 📡 Deployment
+## Environment Configuration
 
-This project is optimized for **Vercel**.
+See `.env.example`:
 
-1. Push your code to a GitHub repository.
-2. Connect the repository to Vercel.
-3. Configure the environment variables in the Vercel dashboard.
-4. Deploy!
+```env
+VITE_API_BASE_URL=https://YOUR-BACKEND-DOMAIN/api/v1
+VITE_SITE_URL=https://YOUR-FRONTEND-DOMAIN
+```
 
----
+> Never store database credentials or API secrets in `VITE_` variables.
 
-## 🤝 Contributing
+## Build Instructions
 
-Contributions are welcome! Please feel free to submit a Pull Request.
+```bash
+npm run build
+npm run preview
+```
 
----
+Production assets are output to `dist/`.
 
-## 📜 License
+## Backend API Connection
 
-This project is licensed under the MIT License - see the `LICENSE` file for details.
+- **Backend Repository:** `https://github.com/w3lalitsaini/AtoZ-Movies-Backend`
+- Axios (`src/services/api.js`) sends `withCredentials: true` for HTTP-only JWT cookies and automatically retries `401` responses via `POST /api/v1/auth/refresh`.
+
+## Vercel Deployment
+
+1. Import `w3lalitsaini/AtoZ-Movies` in Vercel and set **Root Directory** to `frontend` (on branch `migration/mern-rebuild`).
+2. Framework Preset: **Vite**
+3. Build Command: `npm run build`
+4. Output Directory: `dist`
+5. Set Environment Variable `VITE_API_BASE_URL=https://<your-render-backend>.onrender.com/api/v1`.
+6. `vercel.json` is included for React Router SPA rewrites.
