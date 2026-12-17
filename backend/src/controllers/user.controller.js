@@ -118,3 +118,16 @@ export const getHistory = asyncHandler(async (req, res) => {
 
   res.json({ success: true, history });
 });
+
+export const recordWatchHistory = asyncHandler(async (req, res) => {
+  const user = await User.findById(req.user.id).select("privacy").lean();
+  if (user?.privacy?.trackWatchHistory === false) {
+    return res.json({ success: true, tracked: false });
+  }
+  await WatchHistory.findOneAndUpdate(
+    { user: req.user.id, movie: req.params.movieId },
+    { $set: { viewedAt: new Date() } },
+    { upsert: true, new: true }
+  );
+  res.json({ success: true, tracked: true });
+});

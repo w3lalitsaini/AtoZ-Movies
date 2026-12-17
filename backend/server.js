@@ -1,6 +1,9 @@
+import mongoose from "mongoose";
 import app from "./src/app.js";
 import { connectDB } from "./src/config/db.js";
 import { env } from "./src/config/env.js";
+
+let server;
 
 async function start() {
   try {
@@ -10,15 +13,33 @@ async function start() {
     console.error("MongoDB startup connection warning:", err.message);
   }
 
-  const server = app.listen(env.port, () => {
+  server = app.listen(env.port, () => {
     console.log(`AtoZ Movies API listening on port ${env.port}`);
   });
-
-  const shutdown = () => {
-    server.close(() => process.exit(0));
-  };
-  process.on("SIGINT", shutdown);
-  process.on("SIGTERM", shutdown);
 }
+
+async function shutdown(signal) {
+  console.log(`Received ${signal}, shutting down gracefully...`);
+  if (server) {
+    server.close(async () => {
+      await mongoose.connection.close().catch(() => null);
+      process.exit(0);
+    });
+  } else {
+    process.exit(0);
+  }
+}
+
+process.on("SIGINT", () => shutdown("SIGINT"));
+process.on("SIGTERM", () => shutdown("SIGTERM"));
+
+process.on("unhandledRejection", (reason) => {
+  console.error("Unhandled Promise Rejection:", reason);
+});
+
+process.on("uncaughtException", (err) => {
+  console.error("Uncaught Exception:", err);
+  process.exit(1);
+});
 
 start();

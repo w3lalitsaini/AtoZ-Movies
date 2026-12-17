@@ -1,4 +1,5 @@
 import express from "express";
+import mongoose from "mongoose";
 import helmet from "helmet";
 import cors from "cors";
 import cookieParser from "cookie-parser";
@@ -6,6 +7,7 @@ import compression from "compression";
 import morgan from "morgan";
 import { env } from "./config/env.js";
 import { apiLimiter } from "./middleware/rateLimit.middleware.js";
+import { csrfOriginCheck, requestId } from "./middleware/security.middleware.js";
 import { errorHandler, notFound } from "./middleware/error.middleware.js";
 
 import authRoutes from "./routes/auth.routes.js";
@@ -20,11 +22,35 @@ import adminRoutes from "./routes/admin.routes.js";
 
 const app = express();
 
+const DB_STATES = {
+  0: "disconnected",
+  1: "connected",
+  2: "connecting",
+  3: "disconnecting",
+};
+
+function healthPayload() {
+  return {
+    success: true,
+    status: "ok",
+    service: "atoz-movies-backend",
+    version: "v1",
+    uptimeSeconds: Math.floor(process.uptime()),
+    database: DB_STATES[mongoose.connection.readyState] || "unknown",
+  };
+}
+
 app.set("trust proxy", 1);
+app.use(requestId);
 app.use(helmet());
 app.use(
   cors({
-    origin: env.clientUrl.split(",").map((s) => s.trim()),
+    origin(origin, callback) {
+      if (!origin || env.allowedOrigins.includes(origin)) {
+        return callback(null, true);
+      }
+      return callback(new Error("Origin not allowed by CORS"));
+    },
     credentials: true,
   })
 );
@@ -33,18 +59,13 @@ app.use(cookieParser());
 app.use(express.json({ limit: "2mb" }));
 app.use(express.urlencoded({ extended: true }));
 if (env.nodeEnv !== "test") {
-  app.use(morgan("dev"));
+  app.use(morgan("combined"));
 }
 
-app.get("/health", (_req, res) => {
-  res.json({ success: true, status: "ok", service: "atoz-movies-backend" });
-});
+app.get("/health", (_req, res) => res.json(healthPayload()));
+app.get("/api/v1/health", (_req, res) => res.json(healthPayload()));
 
-app.get("/api/v1/health", (_req, res) => {
-  res.json({ success: true, status: "ok", service: "atoz-movies-backend", version: "v1" });
-});
-
-app.use("/api/v1", apiLimiter);
+app.use("/api/v1", apiLimiter, csrfOriginCheck);
 app.use("/api/v1/auth", authRoutes);
 app.use("/api/v1/users", userRoutes);
 app.use("/api/v1/movies", movieRoutes);

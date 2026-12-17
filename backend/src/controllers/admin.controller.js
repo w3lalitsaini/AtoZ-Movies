@@ -157,9 +157,40 @@ export const adminCreateCategory = asyncHandler(async (req, res) => {
   res.status(201).json({ success: true, category });
 });
 
+export const adminUpdateCategory = asyncHandler(async (req, res) => {
+  const { name, description, image, order, isActive } = req.body;
+  const update = {};
+  if (typeof name === "string" && name.trim()) {
+    update.name = name.trim();
+    update.slug = slugify(name);
+  }
+  if (typeof description === "string") update.description = description;
+  if (typeof image === "string") update.image = image;
+  if (typeof order === "number") update.order = order;
+  if (typeof isActive === "boolean") update.isActive = isActive;
+
+  const category = await Category.findByIdAndUpdate(
+    req.params.id,
+    { $set: update },
+    { new: true }
+  );
+  if (!category) throw new ApiError(404, "Category not found");
+  res.json({ success: true, category });
+});
+
 export const adminDeleteCategory = asyncHandler(async (req, res) => {
-  const cat = await Category.findByIdAndDelete(req.params.id);
-  if (!cat) throw new ApiError(404, "Category not found");
+  const existing = await Category.findById(req.params.id).lean();
+  if (!existing) throw new ApiError(404, "Category not found");
+
+  const linkedMovies = await Movie.countDocuments({ category: existing.slug });
+  if (linkedMovies > 0) {
+    throw new ApiError(
+      409,
+      `Cannot delete category with ${linkedMovies} linked movies`
+    );
+  }
+
+  await Category.findByIdAndDelete(req.params.id);
   res.json({ success: true, message: "Category deleted" });
 });
 
@@ -304,6 +335,32 @@ export const adminUpdateUser = asyncHandler(async (req, res) => {
 export const adminListNewsletter = asyncHandler(async (_req, res) => {
   const subscribers = await Newsletter.find().sort({ createdAt: -1 }).lean();
   res.json({ success: true, subscribers });
+});
+
+export const adminExportNewsletter = asyncHandler(async (_req, res) => {
+  const subscribers = await Newsletter.find().sort({ createdAt: -1 }).lean();
+  const safeCell = (val) => {
+    const str = String(val ?? "").replace(/"/g, '""');
+    const neutralized = /^[=+\-@]/.test(str) ? `'${str}` : str;
+    return `"${neutralized}"`;
+  };
+  const rows = [
+    "email,subscribedAt",
+    ...subscribers.map(
+      (s) => `${safeCell(s.email)},${safeCell(s.createdAt?.toISOString?.() || "")}`
+    ),
+  ];
+  res.setHeader("Content-Type", "text/csv; charset=utf-8");
+  res.setHeader(
+    "Content-Disposition",
+    'attachment; filename="newsletter-subscribers.csv"'
+  );
+  res.send(rows.join("\n"));
+});
+
+export const adminListAuditLogs = asyncHandler(async (_req, res) => {
+  const logs = await AuditLog.find().sort({ createdAt: -1 }).limit(100).lean();
+  res.json({ success: true, logs });
 });
 
 export const adminGetSettings = asyncHandler(async (_req, res) => {

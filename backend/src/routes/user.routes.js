@@ -4,6 +4,7 @@ import {
   getHistory,
   getMyReviews,
   getProfile,
+  recordWatchHistory,
   toggleFavorite,
   toggleWatchlist,
   updateProfile,
@@ -21,5 +22,6 @@ router.post("/favorites/:movieId", toggleFavorite);
 router.post("/watchlist/:movieId", toggleWatchlist);
 router.get("/reviews", getMyReviews);
 router.get("/history", getHistory);
+router.post("/history/:movieId", recordWatchHistory);
 
 export default router;

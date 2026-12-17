@@ -6,7 +6,9 @@ import {
   adminDeleteBlog,
   adminDeleteCategory,
   adminDeleteMovie,
+  adminExportNewsletter,
   adminGetSettings,
+  adminListAuditLogs,
   adminListBlogs,
   adminListCategories,
   adminListMovies,
@@ -16,6 +18,7 @@ import {
   adminModerateBlogComment,
   adminModerateReview,
   adminUpdateBlog,
+  adminUpdateCategory,
   adminUpdateMovie,
   adminUpdateSettings,
   adminUpdateUser,
@@ -58,6 +61,7 @@ router.delete("/movies/:id", authorize("admin", "owner"), adminDeleteMovie);
 
 router.get("/categories", adminListCategories);
 router.post("/categories", authorize("admin", "owner"), adminCreateCategory);
+router.put("/categories/:id", authorize("admin", "owner"), adminUpdateCategory);
 router.delete("/categories/:id", authorize("admin", "owner"), adminDeleteCategory);
 
 router.get("/blogs", adminListBlogs);
@@ -73,6 +77,13 @@ router.get("/users", authorize("admin", "owner"), adminListUsers);
 router.patch("/users/:id", authorize("admin", "owner"), adminUpdateUser);
 
 router.get("/newsletter", adminListNewsletter);
+router.get(
+  "/newsletter/export",
+  authorize("admin", "owner"),
+  adminExportNewsletter
+);
+
+router.get("/audit-logs", authorize("admin", "owner"), adminListAuditLogs);
 
 router.get("/settings", authorize("admin", "owner"), adminGetSettings);
 router.put("/settings", authorize("admin", "owner"), adminUpdateSettings);

@@ -23,12 +23,40 @@ export const uploadMiddleware = multer({
   },
 });
 
+function hasValidImageSignature(buffer, mimetype) {
+  if (!buffer || buffer.length < 12) return false;
+  if (mimetype === "image/jpeg") {
+    return buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff;
+  }
+  if (mimetype === "image/png") {
+    return (
+      buffer[0] === 0x89 &&
+      buffer[1] === 0x50 &&
+      buffer[2] === 0x4e &&
+      buffer[3] === 0x47
+    );
+  }
+  if (mimetype === "image/webp") {
+    return (
+      buffer.subarray(0, 4).toString("ascii") === "RIFF" &&
+      buffer.subarray(8, 12).toString("ascii") === "WEBP"
+    );
+  }
+  if (mimetype === "image/avif") {
+    return buffer.subarray(4, 8).toString("ascii") === "ftyp";
+  }
+  return false;
+}
+
 export const uploadImage = asyncHandler(async (req, res) => {
   if (!isCloudinaryConfigured()) {
     throw new ApiError(503, "Cloudinary is not configured on the server");
   }
   if (!req.file) {
     throw new ApiError(400, "Image file is required");
+  }
+  if (!hasValidImageSignature(req.file.buffer, req.file.mimetype)) {
+    throw new ApiError(400, "Invalid or corrupted image file signature");
   }
 
   const folder = String(req.body?.folder || "atoz-movies").replace(
