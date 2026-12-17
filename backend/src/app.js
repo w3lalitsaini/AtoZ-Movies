@@ -40,6 +40,10 @@ app.get("/health", (_req, res) => {
   res.json({ success: true, status: "ok", service: "atoz-movies-backend" });
 });
 
+app.get("/api/v1/health", (_req, res) => {
+  res.json({ success: true, status: "ok", service: "atoz-movies-backend", version: "v1" });
+});
+
 app.use("/api/v1", apiLimiter);
 app.use("/api/v1/auth", authRoutes);
 app.use("/api/v1/users", userRoutes);

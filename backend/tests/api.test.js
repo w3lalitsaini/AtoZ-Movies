@@ -40,10 +40,14 @@ describe("AtoZ Movies Express API v1", () => {
     vi.clearAllMocks();
   });
 
-  it("GET /health returns 200 ok", async () => {
+  it("GET /health and /api/v1/health return 200 ok", async () => {
     const res = await request(app).get("/health");
     expect(res.status).toBe(200);
     expect(res.body.success).toBe(true);
+
+    const v1Res = await request(app).get("/api/v1/health");
+    expect(v1Res.status).toBe(200);
+    expect(v1Res.body.version).toBe("v1");
   });
 
   it("GET /api/v1/movies returns paginated movies", async () => {
