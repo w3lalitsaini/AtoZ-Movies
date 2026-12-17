@@ -7,9 +7,14 @@ node_modules/
 /.next/
 /out/
 /build
+dist/
+coverage/
 
 # Environment variables - NEVER commit these
 .env
+**/.env
+!**/.env.example
+!**/.env.staging.example
 .env.local
 .env.staging
 .env.staging.local
