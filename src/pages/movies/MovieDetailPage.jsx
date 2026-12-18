@@ -14,7 +14,7 @@ import {
   Download,
 } from "lucide-react";
 import toast from "react-hot-toast";
-import api from "../../services/api";
+import api, { getApiErrorMessage } from "../../services/api";
 import { useAuthStore } from "../../store/authStore";
 import MovieCard from "../../components/movie/MovieCard";
 import { useDocumentMeta } from "../../utils/seo";
@@ -80,11 +80,12 @@ export default function MovieDetailPage() {
     }
     try {
       const { data: res } = await api.post(`/users/${type}/${movie._id}`);
+      queryClient.invalidateQueries({ queryKey: ["user-profile"] });
       toast.success(
         res.saved ? `Added to ${type}` : `Removed from ${type}`
       );
-    } catch {
-      toast.error(`Failed to update ${type}`);
+    } catch (err) {
+      toast.error(getApiErrorMessage(err, `Failed to update ${type}`));
     }
   };
 
@@ -94,20 +95,25 @@ export default function MovieDetailPage() {
       toast.error("Please sign in to submit a review");
       return;
     }
+    const numericRating = Number(rating);
+    if (!Number.isFinite(numericRating) || numericRating < 1 || numericRating > 10) {
+      toast.error("Rating must be between 1 and 10");
+      return;
+    }
     setSubmitting(true);
     try {
       const { data: res } = await api.post("/comments/movie", {
         movieId: movie._id,
-        rating,
-        title: reviewTitle,
-        content: reviewContent,
+        rating: numericRating,
+        title: reviewTitle.trim(),
+        content: reviewContent.trim(),
       });
       toast.success(res.message || "Review submitted!");
       setReviewTitle("");
       setReviewContent("");
       queryClient.invalidateQueries({ queryKey: ["movie-reviews", movie._id] });
     } catch (err) {
-      toast.error(err.response?.data?.error || "Failed to submit review");
+      toast.error(getApiErrorMessage(err, "Failed to submit review"));
     } finally {
       setSubmitting(false);
     }
@@ -126,7 +132,7 @@ export default function MovieDetailPage() {
   if (isLoading) {
     return (
       <div className="max-w-7xl mx-auto px-4 sm:px-6 py-12">
-        <div className="h-96 bg-slate-200 rounded-xl animate-pulse" />
+        <div className="h-96 bg-slate-200 dark:bg-slate-800 rounded-xl animate-pulse" />
       </div>
     );
   }
@@ -134,7 +140,7 @@ export default function MovieDetailPage() {
   if (error || !movie) {
     return (
       <div className="max-w-3xl mx-auto px-4 py-20 text-center">
-        <h1 className="text-2xl font-bold text-slate-900">Movie Not Found</h1>
+        <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Movie Not Found</h1>
         <Link to="/movies" className="mt-4 inline-block text-red-600 font-semibold">
           ← Browse All Movies
         </Link>

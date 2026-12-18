@@ -14,7 +14,8 @@ export default function ProtectedRoute({ children, roles }) {
   }
 
   if (!user) {
-    return <Navigate to="/auth/login" state={{ from: location.pathname }} replace />;
+    const from = `${location.pathname}${location.search || ""}`;
+    return <Navigate to="/auth/login" state={{ from }} replace />;
   }
 
   if (roles && !roles.includes(user.role)) {
