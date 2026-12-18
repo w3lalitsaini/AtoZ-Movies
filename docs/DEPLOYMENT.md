@@ -21,6 +21,6 @@
 - **Health Check Path:** `/api/v1/health/live` (liveness) or `/api/v1/health` (readiness, returns `503` if MongoDB is disconnected).
 
 ## 3. Cross-Origin Cookie & CSRF Checklist
-- `FRONTEND_URL` on Render must match the exact Vercel origin (e.g. `https://atoz-movies.vercel.app`).
+- `CLIENT_URL` on Render must match the exact Vercel origin (e.g. `https://atoz-movies.vercel.app`).
 - In production (`NODE_ENV=production`), auth cookies use `httpOnly: true`, `secure: true`, and `sameSite: "none"` for cross-origin Vercel ↔ Render requests.
 - `vercel.json` or frontend API calls send `withCredentials: true`.
