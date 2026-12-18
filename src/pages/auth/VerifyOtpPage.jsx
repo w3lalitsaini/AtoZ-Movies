@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams, Link } from "react-router-dom";
 import { Mail, KeyRound, RefreshCw, CheckCircle2 } from "lucide-react";
 import toast from "react-hot-toast";
 import api from "../../services/api";
@@ -58,11 +58,15 @@ export default function VerifyOtpPage() {
 
   return (
     <div>
-      <h1 className="font-display text-2xl font-bold uppercase text-slate-900">
+      <h1 className="font-display text-2xl font-bold uppercase text-slate-900 dark:text-white">
         Verify Account
       </h1>
-      <p className="text-sm text-slate-500 mt-1 mb-5">
-        Enter your email and 6-digit OTP to activate your account
+      <p className="text-sm text-slate-500 dark:text-slate-400 mt-1 mb-5">
+        For existing unverified accounts. New users should sign up on the{" "}
+        <Link to="/auth/register" className="text-red-600 font-semibold hover:underline">
+          Register
+        </Link>{" "}
+        tab.
       </p>
 
       <form onSubmit={handleVerify} className="space-y-4">
