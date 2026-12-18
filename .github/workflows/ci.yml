@@ -2,9 +2,9 @@ name: Frontend CI
 
 on:
   push:
-    branches: [migration/mern-rebuild]
+    branches: [main]
   pull_request:
-    branches: [migration/mern-rebuild]
+    branches: [main]
 
 jobs:
   lint-test-build:
