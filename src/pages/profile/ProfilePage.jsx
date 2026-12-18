@@ -91,20 +91,20 @@ export default function ProfilePage() {
 
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8">
-      <div className="bg-white border border-slate-200 rounded-xl p-6 mb-6 flex flex-wrap items-center justify-between gap-4">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 mb-6 flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-4">
           <div className="w-14 h-14 rounded-full bg-red-600 text-white font-bold text-xl flex items-center justify-center">
             {profile?.name?.charAt(0).toUpperCase()}
           </div>
           <div>
-            <h1 className="text-xl font-bold text-slate-900">{profile?.name}</h1>
-            <p className="text-sm text-slate-500">{profile?.email}</p>
+            <h1 className="text-xl font-bold text-slate-900 dark:text-white">{profile?.name}</h1>
+            <p className="text-sm text-slate-500 dark:text-slate-400">{profile?.email}</p>
           </div>
         </div>
         <button
           type="button"
           onClick={handleLogout}
-          className="inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold text-slate-700 bg-slate-100 hover:bg-red-50 hover:text-red-600 rounded-md"
+          className="inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-red-50 hover:text-red-600 rounded-md"
         >
           <LogOut size={15} /> Sign Out
         </button>

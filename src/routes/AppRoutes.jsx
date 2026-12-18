@@ -36,7 +36,7 @@ export default function AppRoutes() {
 
   return (
     <BrowserRouter>
-      <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900">
+      <div className="min-h-screen flex flex-col bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 overflow-x-hidden transition-colors">
         <Navbar />
         <main className="flex-1">
           <Suspense fallback={<PageLoader />}>

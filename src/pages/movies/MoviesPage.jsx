@@ -53,16 +53,16 @@ export default function MoviesPage() {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8">
       <div className="mb-6">
-        <h1 className="font-display text-3xl font-bold uppercase text-slate-900">
+        <h1 className="font-display text-2xl sm:text-3xl font-bold uppercase text-slate-900 dark:text-white">
           Explore Movies &amp; Series
         </h1>
-        <p className="text-sm text-slate-500 mt-1">
+        <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
           {pagination.total} titles available
         </p>
       </div>
 
       {/* Filters Bar */}
-      <div className="bg-white border border-slate-200 rounded-xl p-4 mb-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 mb-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
         <div className="relative lg:col-span-2">
           <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
           <input
@@ -70,14 +70,14 @@ export default function MoviesPage() {
             value={q}
             onChange={(e) => updateFilter("q", e.target.value)}
             placeholder="Search title, actor, director..."
-            className="w-full bg-slate-50 border border-slate-200 rounded-md pl-9 pr-3 py-2 text-sm text-slate-900 outline-none focus:border-red-500"
+            className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-md pl-9 pr-3 py-2 text-sm text-slate-900 dark:text-white outline-none focus:border-red-500"
           />
         </div>
 
         <select
           value={category}
           onChange={(e) => updateFilter("category", e.target.value)}
-          className="bg-slate-50 border border-slate-200 rounded-md px-3 py-2 text-sm text-slate-800 outline-none"
+          className="bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-md px-3 py-2 text-sm text-slate-800 dark:text-slate-100 outline-none"
         >
           <option value="">All Industries</option>
           {MOVIE_CATEGORIES.map((c) => (
@@ -90,7 +90,7 @@ export default function MoviesPage() {
         <select
           value={genre}
           onChange={(e) => updateFilter("genre", e.target.value)}
-          className="bg-slate-50 border border-slate-200 rounded-md px-3 py-2 text-sm text-slate-800 outline-none"
+          className="bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-md px-3 py-2 text-sm text-slate-800 dark:text-slate-100 outline-none"
         >
           <option value="">All Genres</option>
           {POPULAR_GENRES.map((g) => (
@@ -103,7 +103,7 @@ export default function MoviesPage() {
         <select
           value={year}
           onChange={(e) => updateFilter("year", e.target.value)}
-          className="bg-slate-50 border border-slate-200 rounded-md px-3 py-2 text-sm text-slate-800 outline-none"
+          className="bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-md px-3 py-2 text-sm text-slate-800 dark:text-slate-100 outline-none"
         >
           <option value="">All Years</option>
           {Array.from({ length: 12 }, (_, i) => 2026 - i).map((y) => (
@@ -116,7 +116,7 @@ export default function MoviesPage() {
         <select
           value={sort}
           onChange={(e) => updateFilter("sort", e.target.value)}
-          className="bg-slate-50 border border-slate-200 rounded-md px-3 py-2 text-sm text-slate-800 outline-none"
+          className="bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-md px-3 py-2 text-sm text-slate-800 dark:text-slate-100 outline-none"
         >
           <option value="newest">Newest First</option>
           <option value="popular">Most Popular</option>
