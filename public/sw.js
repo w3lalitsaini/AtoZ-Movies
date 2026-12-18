@@ -1,4 +1,5 @@
-const CACHE_NAME = "atoz-movies-v1";
+const CACHE_NAME = "atoz-movies-v2";
+const BYPASS_PREFIXES = ["/api/", "/auth/", "/profile", "/admin"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -18,10 +19,17 @@ self.addEventListener("activate", (event) => {
   self.clients.claim();
 });
 
+self.addEventListener("message", (event) => {
+  if (event.data?.type === "SKIP_WAITING") {
+    self.skipWaiting();
+  }
+});
+
 self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
   const url = new URL(event.request.url);
-  if (url.pathname.startsWith("/api/")) return;
+  if (url.origin !== self.location.origin) return;
+  if (BYPASS_PREFIXES.some((prefix) => url.pathname.startsWith(prefix))) return;
 
   event.respondWith(
     fetch(event.request).catch(() => caches.match(event.request))

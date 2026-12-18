@@ -1,6 +1,6 @@
 # AtoZ Movies — Frontend
 
-Modern, light-mode-only movie discovery frontend built with React 19, Vite, and Tailwind CSS v4.
+Modern movie discovery frontend built with React 19, Vite, and Tailwind CSS v4 (supporting both Light and Dark themes).
 
 ## Overview
 
@@ -8,12 +8,12 @@ AtoZ Movies provides a responsive movie and editorial discovery interface powere
 
 ## Features
 
-- **Light Mode UI:** Clean white and soft-neutral surfaces (`color-scheme: light`) with `#DC2626` cinema red accents.
+- **Light & Dark Theme Support:** Clean light-mode default with user-selectable dark mode persisted via Zustand.
 - **Discovery Home:** Backend-driven featured movie hero, Trending, Latest Uploads, Bollywood, Hollywood, South Hindi Dubbed, Top Rated, Genres, Editorial Blog, and Newsletter.
 - **Advanced Search & Filtering:** Search by title/actor/director and filter by industry, genre, release year, and sort order with pagination.
-- **Movie & Blog Detail Pages:** Trailers, authorized streaming links, cast, community reviews, related movies, and moderated blog comments.
+- **Movie & Blog Detail Pages:** Trailers, authorized streaming/download links, cast, community reviews, related movies, and moderated blog comments.
 - **Complete Auth Flow:** Registration with pre-OTP password strength meter, 6-digit OTP verification (`/auth/verify`), resend cooldown, login, and password reset.
-- **User Profile & Admin Dashboard:** Profile editing, password change, watchlist, favorites, reviews, and full Admin CMS (movies, Gemini metadata fill, blogs, categories, moderation, users, Cloudinary media, newsletter, settings).
+- **User Profile & Admin Dashboard:** Profile editing, password change, watchlist, favorites, reviews, and modular Admin CMS (movies, Gemini metadata fill, blogs, categories, moderation, users, Cloudinary media, newsletter, settings).
 
 ## Tech Stack
 
@@ -22,13 +22,11 @@ AtoZ Movies provides a responsive movie and editorial discovery interface powere
 - React Router v7
 - TanStack Query v5 + Axios (HTTP-only cookie auth + token refresh)
 - Zustand
-- React Hook Form + Zod
 - Lucide React & React Hot Toast
 
 ## Local Setup
 
 ```bash
-cd frontend
 npm install
 cp .env.example .env
 npm run dev
@@ -63,7 +61,7 @@ Production assets are output to `dist/`.
 
 ## Vercel Deployment
 
-1. Import `w3lalitsaini/AtoZ-Movies` in Vercel and set **Root Directory** to `frontend` (on branch `migration/mern-rebuild`).
+1. Import `w3lalitsaini/AtoZ-Movies` in Vercel with **Root Directory** set to `.` (repository root) on branch `main`.
 2. Framework Preset: **Vite**
 3. Build Command: `npm run build`
 4. Output Directory: `dist`
