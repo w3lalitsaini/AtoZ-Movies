@@ -11,6 +11,7 @@ import {
   Play,
   Trash2,
   ThumbsUp,
+  Download,
 } from "lucide-react";
 import toast from "react-hot-toast";
 import api from "../../services/api";
@@ -209,9 +210,37 @@ export default function MovieDetailPage() {
             ))}
           </div>
 
-          <p className="text-slate-700 text-sm sm:text-base leading-relaxed">
+          <p className="text-slate-700 text-sm sm:text-base leading-relaxed whitespace-pre-line">
             {movie.description}
           </p>
+
+          {/* Technical & Release Info Grid */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2">
+            <div className="bg-slate-50 border border-slate-200 rounded-lg p-3">
+              <p className="text-[11px] font-semibold uppercase text-slate-500">Director</p>
+              <p className="text-sm font-semibold text-slate-900 mt-0.5 truncate">
+                {movie.director || "TBA"}
+              </p>
+            </div>
+            <div className="bg-slate-50 border border-slate-200 rounded-lg p-3">
+              <p className="text-[11px] font-semibold uppercase text-slate-500">Language</p>
+              <p className="text-sm font-semibold text-slate-900 mt-0.5">
+                {movie.language || "Hindi"}
+              </p>
+            </div>
+            <div className="bg-slate-50 border border-slate-200 rounded-lg p-3">
+              <p className="text-[11px] font-semibold uppercase text-slate-500">Runtime</p>
+              <p className="text-sm font-semibold text-slate-900 mt-0.5">
+                {movie.duration ? `${movie.duration} min` : "TBA"}
+              </p>
+            </div>
+            <div className="bg-slate-50 border border-slate-200 rounded-lg p-3">
+              <p className="text-[11px] font-semibold uppercase text-slate-500">Release Year</p>
+              <p className="text-sm font-semibold text-slate-900 mt-0.5">
+                {movie.releaseYear}
+              </p>
+            </div>
+          </div>
 
           <div className="flex flex-wrap items-center gap-3 pt-2">
             {movie.trailerUrl && (
@@ -262,6 +291,57 @@ export default function MovieDetailPage() {
               </div>
             </div>
           )}
+
+          {/* Available Resolutions & Verified Links (4K / 1080p / 720p / 480p) */}
+          <div className="pt-4 border-t border-slate-100">
+            <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2.5">
+              Available Formats &amp; Quality Options
+            </h2>
+            {Array.isArray(movie.downloadLinks) && movie.downloadLinks.length > 0 ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+                {movie.downloadLinks.map((dl, idx) => (
+                  <a
+                    key={idx}
+                    href={dl.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center justify-between px-3.5 py-2.5 rounded-lg bg-slate-900 hover:bg-red-600 text-white text-xs font-semibold transition-colors"
+                  >
+                    <span className="inline-flex items-center gap-1.5">
+                      <Download size={14} />
+                      {dl.quality}
+                    </span>
+                    {dl.size && <span className="text-white/80">{dl.size}</span>}
+                  </a>
+                ))}
+              </div>
+            ) : (
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                {[
+                  { q: "4K", label: "2160p Ultra HD" },
+                  { q: "1080p", label: "Full HD" },
+                  { q: "720p", label: "Standard HD" },
+                  { q: "480p", label: "Mobile SD" },
+                ]
+                  .filter(
+                    (f) =>
+                      !movie.quality?.length ||
+                      movie.quality.some((mq) =>
+                        mq.toLowerCase().includes(f.q.toLowerCase())
+                      )
+                  )
+                  .map((f) => (
+                    <div
+                      key={f.q}
+                      className="px-3.5 py-2.5 rounded-lg bg-slate-50 border border-slate-200 flex items-center justify-between"
+                    >
+                      <span className="text-xs font-bold text-slate-900">{f.q}</span>
+                      <span className="text-[11px] text-slate-500">{f.label}</span>
+                    </div>
+                  ))}
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
