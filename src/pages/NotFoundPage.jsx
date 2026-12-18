@@ -1,7 +1,12 @@
 import { Link } from "react-router-dom";
 import { Film } from "lucide-react";
+import { useDocumentMeta } from "../utils/seo";
 
 export default function NotFoundPage() {
+  useDocumentMeta({
+    title: "404 — Page Not Found | AtoZ Movies",
+    noIndex: true,
+  });
   return (
     <div className="min-h-[70vh] flex flex-col items-center justify-center px-4 text-center">
       <div className="w-14 h-14 rounded-full bg-red-50 text-red-600 flex items-center justify-center mb-4">

@@ -9,7 +9,7 @@ import MovieCard from "../../components/movie/MovieCard";
 import { useDocumentMeta } from "../../utils/seo";
 
 export default function ProfilePage() {
-  useDocumentMeta({ title: "My Profile — AtoZ Movies" });
+  useDocumentMeta({ title: "My Profile — AtoZ Movies", noIndex: true });
   const [searchParams, setSearchParams] = useSearchParams();
   const tab = searchParams.get("tab") || "profile";
   const navigate = useNavigate();

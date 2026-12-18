@@ -48,6 +48,22 @@ export default function MovieDetailPage() {
       : "Movie Details — AtoZ Movies",
     description: movie?.metaDescription || movie?.description?.slice(0, 155),
     canonicalPath: `/movies/${slug}`,
+    ogImage: movie?.backdrop || movie?.poster,
+    ogType: "video.movie",
+    jsonLd: movie
+      ? {
+          "@context": "https://schema.org",
+          "@type": "Movie",
+          name: movie.title,
+          description: movie.description,
+          image: movie.poster,
+          datePublished: movie.releaseYear ? String(movie.releaseYear) : undefined,
+          genre: movie.genres,
+          director: movie.director
+            ? { "@type": "Person", name: movie.director }
+            : undefined,
+        }
+      : null,
   });
 
   const { data: reviewsData } = useQuery({

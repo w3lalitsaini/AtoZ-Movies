@@ -36,7 +36,7 @@ const NAV_TABS = [
 ];
 
 export default function AdminDashboardPage() {
-  useDocumentMeta({ title: "Admin Dashboard — AtoZ Movies" });
+  useDocumentMeta({ title: "Admin Dashboard — AtoZ Movies", noIndex: true });
   const [tab, setTab] = useState("overview");
   const queryClient = useQueryClient();
 

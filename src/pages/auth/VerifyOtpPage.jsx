@@ -3,8 +3,10 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { Mail, KeyRound, RefreshCw, CheckCircle2 } from "lucide-react";
 import toast from "react-hot-toast";
 import api from "../../services/api";
+import { useDocumentMeta } from "../../utils/seo";
 
 export default function VerifyOtpPage() {
+  useDocumentMeta({ title: "Verify Account — AtoZ Movies", noIndex: true });
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
 

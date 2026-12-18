@@ -40,13 +40,6 @@ function SectionTitle({ title, subtitle, to }) {
 }
 
 export default function HomePage() {
-  useDocumentMeta({
-    title: "AtoZ Movies — Discover Movies, Trailers & Reviews",
-    description:
-      "Discover Bollywood, Hollywood, South Hindi Dubbed movies and web series with official trailers, ratings, and authorized streaming availability.",
-    canonicalPath: "/",
-  });
-
   const [heroIdx, setHeroIdx] = useState(0);
   const [newsletterEmail, setNewsletterEmail] = useState("");
   const [subscribing, setSubscribing] = useState(false);
@@ -109,6 +102,20 @@ export default function HomePage() {
   }, [featuredMovies.length]);
 
   const activeHero = featuredMovies[heroIdx] || featuredMovies[0];
+
+  useDocumentMeta({
+    title: "AtoZ Movies — Discover Movies, Trailers & Reviews",
+    description:
+      "Discover Bollywood, Hollywood, South Hindi Dubbed movies and web series with official trailers, ratings, and verified streaming availability.",
+    canonicalPath: "/",
+    ogImage: activeHero?.backdrop || activeHero?.poster,
+    jsonLd: {
+      "@context": "https://schema.org",
+      "@type": "WebSite",
+      name: "AtoZ Movies",
+      url: import.meta.env.VITE_SITE_URL || window.location.origin,
+    },
+  });
 
   const handleSubscribe = async (e) => {
     e.preventDefault();

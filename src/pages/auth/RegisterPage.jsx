@@ -7,8 +7,10 @@ import { useAuthStore } from "../../store/authStore";
 import PasswordStrengthMeter, {
   evaluatePasswordStrength,
 } from "../../components/forms/PasswordStrengthMeter";
+import { useDocumentMeta } from "../../utils/seo";
 
 export default function RegisterPage() {
+  useDocumentMeta({ title: "Create Account — AtoZ Movies", noIndex: true });
   const navigate = useNavigate();
   const setUser = useAuthStore((s) => s.setUser);
 

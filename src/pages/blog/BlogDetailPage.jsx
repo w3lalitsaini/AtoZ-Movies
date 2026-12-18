@@ -26,6 +26,21 @@ export default function BlogDetailPage() {
     title: post ? post.metaTitle || `${post.title} — AtoZ Movies` : "Blog — AtoZ Movies",
     description: post?.metaDescription || post?.excerpt,
     canonicalPath: `/blog/${slug}`,
+    ogImage: post?.featuredImage,
+    ogType: "article",
+    jsonLd: post
+      ? {
+          "@context": "https://schema.org",
+          "@type": "Article",
+          headline: post.title,
+          description: post.excerpt,
+          image: post.featuredImage || undefined,
+          datePublished: post.createdAt,
+          author: post.author?.name
+            ? { "@type": "Person", name: post.author.name }
+            : undefined,
+        }
+      : null,
   });
 
   const { data: commentsData } = useQuery({

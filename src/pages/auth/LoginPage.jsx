@@ -4,8 +4,10 @@ import { Mail, Lock, Eye, EyeOff, AlertCircle, CheckCircle2 } from "lucide-react
 import toast from "react-hot-toast";
 import api from "../../services/api";
 import { useAuthStore } from "../../store/authStore";
+import { useDocumentMeta } from "../../utils/seo";
 
 export default function LoginPage() {
+  useDocumentMeta({ title: "Sign In — AtoZ Movies", noIndex: true });
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const verifiedBanner = searchParams.get("verified") === "1";
