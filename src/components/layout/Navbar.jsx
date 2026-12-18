@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { useAuthStore } from "../../store/authStore";
 import { MOVIE_CATEGORIES } from "../../constants/categories";
+import InstallAppButton from "../common/InstallAppButton";
 
 export default function Navbar() {
   const { user, logout } = useAuthStore();
@@ -111,6 +112,7 @@ export default function Navbar() {
 
         {/* Auth / Profile */}
         <div className="ml-auto lg:ml-2 flex items-center gap-3">
+          <InstallAppButton className="hidden sm:inline-flex" />
           {user ? (
             <div className="relative" ref={userMenuRef}>
               <button
