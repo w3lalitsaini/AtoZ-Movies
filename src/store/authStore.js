@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import api from "../services/api";
+import api, { setOnAuthFailure } from "../services/api";
 
 export const useAuthStore = create((set) => ({
   user: null,
@@ -21,3 +21,7 @@ export const useAuthStore = create((set) => ({
     }
   },
 }));
+
+setOnAuthFailure(() => {
+  useAuthStore.setState({ user: null, loading: false });
+});

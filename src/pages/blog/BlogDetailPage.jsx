@@ -84,7 +84,7 @@ export default function BlogDetailPage() {
   if (isLoading) {
     return (
       <div className="max-w-4xl mx-auto px-4 py-12">
-        <div className="h-80 bg-slate-200 rounded-xl animate-pulse" />
+        <div className="h-80 bg-slate-200 dark:bg-slate-800 rounded-xl animate-pulse" />
       </div>
     );
   }
@@ -92,7 +92,7 @@ export default function BlogDetailPage() {
   if (!post) {
     return (
       <div className="max-w-3xl mx-auto px-4 py-20 text-center">
-        <h1 className="text-2xl font-bold text-slate-900">Article Not Found</h1>
+        <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Article Not Found</h1>
         <Link to="/blog" className="mt-4 inline-block text-red-600 font-semibold">
           ← Back to Blog
         </Link>

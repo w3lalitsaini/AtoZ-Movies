@@ -42,9 +42,27 @@ export default function Navbar() {
         setUserMenuOpen(false);
       }
     };
+    const handleKeyDown = (e) => {
+      if (e.key === "Escape") {
+        setUserMenuOpen(false);
+        setMobileOpen(false);
+      }
+    };
     document.addEventListener("mousedown", handleOutside);
-    return () => document.removeEventListener("mousedown", handleOutside);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handleOutside);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
   }, []);
+
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+    document.body.style.overflow = mobileOpen ? "hidden" : "";
+    return () => {
+      document.body.style.overflow = "";
+    };
+  }, [mobileOpen]);
 
   if (location.pathname.startsWith("/admin")) return null;
 
@@ -130,6 +148,8 @@ export default function Navbar() {
             <div className="relative" ref={userMenuRef}>
               <button
                 type="button"
+                aria-expanded={userMenuOpen}
+                aria-haspopup="menu"
                 onClick={() => setUserMenuOpen((v) => !v)}
                 className="flex items-center gap-2 text-sm font-semibold text-slate-800 dark:text-slate-100 hover:text-red-600 transition-colors"
               >
@@ -207,6 +227,7 @@ export default function Navbar() {
 
           <button
             type="button"
+            aria-expanded={mobileOpen}
             onClick={() => setMobileOpen((v) => !v)}
             aria-label="Toggle menu"
             className="lg:hidden p-1.5 text-slate-700 dark:text-slate-200 hover:text-red-600"

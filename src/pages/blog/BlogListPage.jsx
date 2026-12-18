@@ -57,11 +57,11 @@ export default function BlogListPage() {
       {isLoading ? (
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           {Array.from({ length: 6 }, (_, i) => (
-            <div key={i} className="h-72 bg-slate-200 rounded-xl animate-pulse" />
+            <div key={i} className="h-72 bg-slate-200 dark:bg-slate-800 rounded-xl animate-pulse" />
           ))}
         </div>
       ) : posts.length === 0 ? (
-        <div className="bg-white border border-slate-200 rounded-xl p-12 text-center text-slate-500">
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-12 text-center text-slate-500 dark:text-slate-400">
           No published articles yet.
         </div>
       ) : (
@@ -70,9 +70,9 @@ export default function BlogListPage() {
             <Link
               key={post._id}
               to={`/blog/${post.slug}`}
-              className="group bg-white border border-slate-200 hover:border-red-300 rounded-xl overflow-hidden shadow-xs hover:shadow-md transition-all"
+              className="group bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-red-300 dark:hover:border-red-500 rounded-xl overflow-hidden shadow-xs hover:shadow-md transition-all"
             >
-              <div className="h-48 bg-slate-100 overflow-hidden">
+              <div className="h-48 bg-slate-100 dark:bg-slate-800 overflow-hidden">
                 {post.featuredImage && (
                   <img
                     src={post.featuredImage}

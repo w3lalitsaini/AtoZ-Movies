@@ -12,10 +12,16 @@ function applyTheme(theme) {
   }
 }
 
-const initialTheme =
-  typeof window !== "undefined"
-    ? localStorage.getItem("atoz-theme") || "light"
+function resolveInitialTheme() {
+  if (typeof window === "undefined") return "light";
+  const saved = localStorage.getItem("atoz-theme");
+  if (saved === "dark" || saved === "light") return saved;
+  return window.matchMedia?.("(prefers-color-scheme: dark)")?.matches
+    ? "dark"
     : "light";
+}
+
+const initialTheme = resolveInitialTheme();
 
 applyTheme(initialTheme);
 

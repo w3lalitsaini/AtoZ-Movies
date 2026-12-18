@@ -1,21 +1,5 @@
 import { Check, X } from "lucide-react";
-
-export function evaluatePasswordStrength(password = "") {
-  const checks = {
-    minLength: password.length >= 8 && password.length <= 128,
-    lowercase: /[a-z]/.test(password),
-    uppercase: /[A-Z]/.test(password),
-    numberOrSymbol: /[0-9!@#$%^&*()_+\-=[\]{};':"\\|,.<>/?]/.test(password),
-  };
-  const score = Object.values(checks).filter(Boolean).length;
-  const labels = ["Too Weak", "Weak", "Fair", "Good", "Strong"];
-  return {
-    score,
-    label: labels[score],
-    isValid: score === 4,
-    checks,
-  };
-}
+import { evaluatePasswordStrength } from "../../utils/password";
 
 export default function PasswordStrengthMeter({ password }) {
   if (!password) return null;
@@ -29,12 +13,18 @@ export default function PasswordStrengthMeter({ password }) {
   ];
 
   return (
-    <div className="mt-2 p-3 bg-slate-50 border border-slate-200 rounded-md space-y-2">
+    <div className="mt-2 p-3 bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 rounded-md space-y-2">
       <div className="flex items-center justify-between text-xs">
-        <span className="text-slate-600 font-medium">Password Strength</span>
+        <span className="text-slate-600 dark:text-slate-300 font-medium">
+          Password Strength
+        </span>
         <span
           className={`font-bold ${
-            score === 4 ? "text-emerald-600" : score >= 3 ? "text-amber-600" : "text-red-600"
+            score === 4
+              ? "text-emerald-600 dark:text-emerald-400"
+              : score >= 3
+              ? "text-amber-600 dark:text-amber-400"
+              : "text-red-600 dark:text-red-400"
           }`}
         >
           {label}
@@ -45,7 +35,7 @@ export default function PasswordStrengthMeter({ password }) {
           <div
             key={i}
             className={`h-1.5 rounded-full ${
-              i < score ? barColors[score - 1] : "bg-slate-200"
+              i < score ? barColors[score - 1] : "bg-slate-200 dark:bg-slate-700"
             }`}
           />
         ))}
@@ -55,7 +45,9 @@ export default function PasswordStrengthMeter({ password }) {
           <li
             key={r.text}
             className={`flex items-center gap-1 text-[11px] ${
-              r.ok ? "text-emerald-700" : "text-slate-500"
+              r.ok
+                ? "text-emerald-700 dark:text-emerald-400"
+                : "text-slate-500 dark:text-slate-400"
             }`}
           >
             {r.ok ? <Check size={12} /> : <X size={12} />}
